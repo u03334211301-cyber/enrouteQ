@@ -1,10 +1,11 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, Suspense, useMemo } from "react";
 import * as THREE from "three";
 import { Block } from "../primitives";
 import { useZoneKit } from "../context";
 import { THEME } from "../palette";
+import { useCarModel, useModel, useTruckModel } from "../models";
 
 /* Shared vehicle materials (module level: one instance for the whole city). */
 const wheelMat = new THREE.MeshStandardMaterial({ color: THEME.wheel, roughness: 0.8 });
@@ -19,8 +20,8 @@ function Wheel({ x, z, r, w }: { x: number; z: number; r: number; w: number }) {
 }
 
 /** Stylised e-bus, length along +z (front = +z). Bottom at y=0. */
-export const Bus = forwardRef<THREE.Group, { chargeRef?: React.Ref<THREE.Mesh> } & { position?: [number, number, number]; rotation?: [number, number, number] }>(
-  function Bus({ chargeRef, ...props }, ref) {
+const ProceduralBus = forwardRef<THREE.Group, { chargeRef?: React.Ref<THREE.Mesh> } & { position?: [number, number, number]; rotation?: [number, number, number] }>(
+  function ProceduralBus({ chargeRef, ...props }, ref) {
     const { mats } = useZoneKit();
     const L = 4.4;
     return (
@@ -51,10 +52,10 @@ export const Bus = forwardRef<THREE.Group, { chargeRef?: React.Ref<THREE.Mesh> }
 );
 
 /** Small car, length along +z. */
-export const Car = forwardRef<
+const ProceduralCar = forwardRef<
   THREE.Group,
   { position?: [number, number, number]; rotation?: [number, number, number]; paint?: number }
->(function Car({ paint = 0, ...props }, ref) {
+>(function ProceduralCar({ paint = 0, ...props }, ref) {
     const { mats } = useZoneKit();
     return (
       <group ref={ref} {...props}>
@@ -70,7 +71,7 @@ export const Car = forwardRef<
 });
 
 /** Charger pedestal with an amber screen strip and a cyan "live" dot on top. */
-export function Charger({
+function ProceduralCharger({
   position,
   rotation,
   liveRef,
@@ -89,4 +90,97 @@ export function Charger({
       </mesh>
     </group>
   );
+}
+
+/* ---------------- Real models (with the procedural versions as loading fallbacks) ---------------- */
+
+type Pose = { position?: [number, number, number]; rotation?: [number, number, number] };
+
+function ModelBus({ chargeRef }: { chargeRef?: React.Ref<THREE.Mesh> }) {
+  const { mats } = useZoneKit();
+  const tpl = useModel("bus");
+  const obj = useMemo(() => tpl.clone(true), [tpl]);
+  const L = 4.4;
+  return (
+    <group>
+      <primitive object={obj} />
+      {/* roof state-of-charge bar (scaled in z by the depot) */}
+      <group position={[0, 1.34, -L / 2 + 0.4]}>
+        <mesh ref={chargeRef} material={mats.glow} position={[0, 0.03, 0]}>
+          <boxGeometry args={[0.12, 0.04, 1]} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** E-bus, length along +z (front = +z). Bottom at y=0. */
+export const Bus = forwardRef<THREE.Group, { chargeRef?: React.Ref<THREE.Mesh> } & Pose>(function Bus(
+  { chargeRef, ...pose },
+  ref,
+) {
+  return (
+    <group ref={ref} {...pose}>
+      <Suspense fallback={<ProceduralBus chargeRef={chargeRef} />}>
+        <ModelBus chargeRef={chargeRef} />
+      </Suspense>
+    </group>
+  );
+});
+
+export function ModelCar({ paint }: { paint: number }) {
+  const tpl = useCarModel(paint);
+  const obj = useMemo(() => tpl.clone(true), [tpl]);
+  return <primitive object={obj} />;
+}
+
+/** Passenger car, length along +z. Works inside or outside a zone. */
+export const Car = forwardRef<THREE.Group, Pose & { paint?: number }>(function Car({ paint = 0, ...pose }, ref) {
+  return (
+    <group ref={ref} {...pose}>
+      <Suspense fallback={<ProceduralCar paint={paint} />}>
+        <ModelCar paint={paint} />
+      </Suspense>
+    </group>
+  );
+});
+
+function ModelCharger({ liveRef }: { liveRef?: React.Ref<THREE.Mesh> }) {
+  const { mats } = useZoneKit();
+  const tpl = useModel("charger");
+  const obj = useMemo(() => tpl.clone(true), [tpl]);
+  return (
+    <group>
+      <primitive object={obj} />
+      <mesh ref={liveRef} position={[0, 1.24, 0]} material={mats.live}>
+        <sphereGeometry args={[0.05, 10, 10]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** DC fast charger with a cyan "live" dot on top. Faces +z. */
+export function Charger({
+  position,
+  rotation,
+  liveRef,
+}: {
+  position: [number, number, number];
+  rotation?: [number, number, number];
+  liveRef?: React.Ref<THREE.Mesh>;
+}) {
+  return (
+    <group position={position} rotation={rotation}>
+      <Suspense fallback={<ProceduralCharger position={[0, 0, 0]} liveRef={liveRef} />}>
+        <ModelCharger liveRef={liveRef} />
+      </Suspense>
+    </group>
+  );
+}
+
+/** Box truck (logistics), length along +z. */
+export function ModelTruck() {
+  const tpl = useTruckModel();
+  const obj = useMemo(() => tpl.clone(true), [tpl]);
+  return <primitive object={obj} />;
 }

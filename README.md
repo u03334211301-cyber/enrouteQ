@@ -70,7 +70,18 @@ components/hero/scene/
 
 - **Move a place:** change `position` in `content/zones.ts`, then update its camera shot
   and its line anchor in `PORTS` (`EnergyFlows.tsx`).
-- **Swap in a GLB model:** inside the place's file, replace the `*Model` component body
+- **Real models in use** (`components/hero/scene/models.tsx`, files in `public/models/`):
+  bus, car, box truck, DC charger and maple tree (Sketchfab, CC BY 4.0), plus the
+  Poly Haven sky HDRI (`public/hdri/sky_1k.hdr`, CC0). Each model is fitted to a
+  real-world size (`MODEL[...].fit`: `length` or `height` in scene units, 1 unit ≈ 2.7 m,
+  and `yaw` so the front faces +Z). While a model loads, the code-built version shows.
+  Credits are in `content/credits.ts` and rendered in the page footer, which CC BY requires.
+  To update a model: put the Sketchfab glTF in `assets-src/sketchfab/<name>/` (not in git),
+  then run
+  `npx @gltf-transform/cli optimize <in>/scene.gltf public/models/<name>.glb --compress meshopt --texture-compress webp --texture-size 512`
+  (add `--palette false` if you recolour materials by name, `--instance false` for the tree)
+  and bump `V` in `models.tsx` so browsers fetch the new file.
+- **Swap in another GLB model:** inside the place's file, replace the `*Model` component body
   with drei's `useGLTF`, keeping it wrapped in `<ZoneShell>`:
 
   ```tsx

@@ -7,7 +7,8 @@ import { zoneById } from "@/content/zones";
 import { ZoneShell } from "../ZoneShell";
 import { Block } from "../primitives";
 import { useZoneKit } from "../context";
-import { Bus } from "./Vehicles";
+import { Bus, ModelTruck } from "./Vehicles";
+import { Suspense } from "react";
 
 function WashModel() {
   const { mats, anim } = useZoneKit();
@@ -47,6 +48,12 @@ function WashModel() {
         <group ref={bus} position={[-6, 0, 0]} rotation-y={Math.PI / 2}>
           <Bus />
         </group>
+      </group>
+      {/* box truck backed up to the workshop door */}
+      <group position={[3.4, 0, 3.4]}>
+        <Suspense fallback={null}>
+          <ModelTruck />
+        </Suspense>
       </group>
       {/* workshop */}
       <Block size={[2.6, 3, 3.4]} position={[3.4, 0, 0]} material={mats.body} edges={mats.edge}>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { zones } from "@/content/zones";
 import { C, THEME } from "./palette";
+import { useTreeParts } from "./models";
 
 /**
  * Non-interactive set dressing that makes the district feel lived in:
@@ -58,32 +59,12 @@ function isFree(x: number, z: number, margin = 0) {
   return true;
 }
 
-function Trees({ count }: { count: number }) {
+type TreeItem = { x: number; z: number; s: number; c: number };
+
+function ProceduralTrees({ items }: { items: TreeItem[] }) {
   const crowns = useRef<THREE.InstancedMesh>(null);
   const tops = useRef<THREE.InstancedMesh>(null);
   const trunks = useRef<THREE.InstancedMesh>(null);
-  const items = useMemo(() => {
-    const rand = mulberry32(42);
-    const out: { x: number; z: number; s: number; c: number }[] = [];
-    // rows along the avenue
-    for (let x = -34; x <= 34; x += 4.2) {
-      for (const side of [-1, 1]) {
-        const z = AVENUE_Z + side * 3.3;
-        if (Math.abs(x - CROSS_X) < 2) continue;
-        if (rand() < 0.15 || !clearOfPlaces(x, z, 0.8)) continue;
-        out.push({ x: x + (rand() - 0.5) * 0.6, z, s: 0.6 + rand() * 0.25, c: Math.floor(rand() * 3) });
-      }
-    }
-    // scattered clusters
-    let guard = 0;
-    while (out.length < count && guard++ < 4000) {
-      const x = (rand() - 0.5) * 80;
-      const z = -34 + rand() * 40;
-      if (!isFree(x, z, 0.6)) continue;
-      out.push({ x, z, s: 0.55 + rand() * 0.4, c: Math.floor(rand() * 3) });
-    }
-    return out.slice(0, count);
-  }, [count]);
 
   const crownMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), []);
   const trunkMat = useMemo(() => new THREE.MeshStandardMaterial({ color: THEME.treeTrunk, roughness: 1 }), []);
@@ -131,6 +112,71 @@ function Trees({ count }: { count: number }) {
         <cylinderGeometry args={[0.07, 0.1, 0.9, 5]} />
       </instancedMesh>
     </group>
+  );
+}
+
+/** Real maple trees (CC BY model), instanced: one draw call per part for the whole city. */
+function ModelTrees({ items }: { items: TreeItem[] }) {
+  const { parts } = useTreeParts();
+  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  useEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    items.forEach((t, i) => {
+      q.setFromEuler(new THREE.Euler(0, t.x * 1.7 + t.z, 0));
+      const k = 0.75 + t.s * 0.45;
+      m.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(k, k * (0.9 + 0.2 * (t.c / 2)), k));
+      refs.current.forEach((r) => r?.setMatrixAt(i, m));
+    });
+    refs.current.forEach((r) => {
+      if (!r) return;
+      r.instanceMatrix.needsUpdate = true;
+      r.computeBoundingSphere();
+    });
+  }, [items, parts]);
+  return (
+    <group>
+      {parts.map((p, i) => (
+        <instancedMesh
+          key={i}
+          ref={(r) => void (refs.current[i] = r)}
+          args={[p.geometry, p.material, items.length]}
+          castShadow
+          receiveShadow
+        />
+      ))}
+    </group>
+  );
+}
+
+function Trees({ count }: { count: number }) {
+  const items = useMemo(() => {
+    const rand = mulberry32(42);
+    const out: TreeItem[] = [];
+    // a row along the far side of the avenue (the camera side stays clear so trees
+    // never block the places)
+    for (let x = -34; x <= 34; x += 4.2) {
+      for (const side of [-1]) {
+        const z = AVENUE_Z + side * 3.3;
+        if (Math.abs(x - CROSS_X) < 2) continue;
+        if (rand() < 0.15 || !clearOfPlaces(x, z, 0.8)) continue;
+        out.push({ x: x + (rand() - 0.5) * 0.6, z, s: 0.6 + rand() * 0.25, c: Math.floor(rand() * 3) });
+      }
+    }
+    // scattered clusters
+    let guard = 0;
+    while (out.length < count && guard++ < 4000) {
+      const x = (rand() - 0.5) * 80;
+      const z = -34 + rand() * 40;
+      if (!isFree(x, z, 0.6)) continue;
+      out.push({ x, z, s: 0.55 + rand() * 0.4, c: Math.floor(rand() * 3) });
+    }
+    return out.slice(0, count);
+  }, [count]);
+  return (
+    <Suspense fallback={<ProceduralTrees items={items} />}>
+      <ModelTrees items={items} />
+    </Suspense>
   );
 }
 
@@ -313,7 +359,7 @@ export function Details({ mobile }: { mobile: boolean }) {
   return (
     <group>
       <Lawns />
-      <Trees count={mobile ? 50 : 95} />
+      <Trees count={mobile ? 34 : 60} />
       <StreetLamps />
       <Neighbours count={mobile ? 14 : 30} />
     </group>

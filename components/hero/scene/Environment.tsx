@@ -1,141 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Grid } from "@react-three/drei";
 import { C, THEME } from "./palette";
-
-/* ---------------- Sky dome with glowing horizon ---------------- */
-
-const skyVert = /* glsl */ `
-varying vec3 vDir;
-void main() {
-  vDir = normalize((modelMatrix * vec4(position, 1.0)).xyz - cameraPosition);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-
-const skyFrag = /* glsl */ `
-uniform vec3 uTop;
-uniform vec3 uHorizon;
-uniform vec3 uGlow;
-uniform vec3 uBelow;
-uniform float uOffset;
-varying vec3 vDir;
-void main() {
-  float h = normalize(vDir).y - uOffset;
-  vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.45, h));
-  // warm glow hugging the horizon
-  col = mix(col, uGlow, exp(-abs(h) * 30.0) * 0.35);
-  col = h < 0.0 ? mix(col, uBelow, smoothstep(0.0, 0.04, -h)) : col;
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-function Sky() {
-  const mat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: skyVert,
-        fragmentShader: skyFrag,
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-        uniforms: {
-          uTop: { value: new THREE.Color(THEME.sky.top) },
-          uHorizon: { value: new THREE.Color(THEME.sky.horizon) },
-          uGlow: { value: new THREE.Color(THEME.sky.glow) },
-          uBelow: { value: new THREE.Color(THEME.sky.below) },
-          // the visible horizon sits slightly below eye level (see HorizonLine)
-          uOffset: { value: -HORIZON_DROP },
-        },
-      }),
-    [],
-  );
-  useEffect(() => () => mat.dispose(), [mat]);
-  return (
-    <mesh material={mat} renderOrder={-10}>
-      <sphereGeometry args={[260, 32, 16]} />
-    </mesh>
-  );
-}
-
-/* ---------------- Horizon line ---------------- */
-
-const HORIZON_RADIUS = 230;
-/** Approx. angle (as a direction y) of the line below eye level for the overview camera. */
-const HORIZON_DROP = 0.06;
-
-/** Thin glowing ring that follows the camera, so it always reads as a straight line. */
-function HorizonLine() {
-  const ref = useRef<THREE.Mesh>(null);
-  const mat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: C.amberDeep.clone(),
-        toneMapped: false,
-        fog: false,
-        transparent: true,
-        opacity: 0.75,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    [],
-  );
-  useEffect(() => () => mat.dispose(), [mat]);
-  useFrame(({ camera }) => {
-    const m = ref.current;
-    if (!m) return;
-    m.position.set(camera.position.x, camera.position.y - HORIZON_DROP * HORIZON_RADIUS, camera.position.z);
-  });
-  return (
-    <mesh ref={ref} material={mat} renderOrder={-5}>
-      <cylinderGeometry args={[HORIZON_RADIUS, HORIZON_RADIUS, 0.28, 160, 1, true]} />
-    </mesh>
-  );
-}
-
-/* ---------------- Sun (Lime: the sun only) ---------------- */
-
-function glowTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.25, "rgba(255,255,255,0.35)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
-}
-
-function Sun() {
-  const { disc, halo } = useMemo(() => {
-    const tex = glowTexture();
-    return {
-      disc: new THREE.MeshBasicMaterial({ color: C.lime.clone(), toneMapped: false, fog: false }),
-      halo: new THREE.SpriteMaterial({
-        map: tex,
-        color: C.lime.clone(),
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-        toneMapped: false,
-        fog: false,
-      }),
-    };
-  }, []);
-  useEffect(() => () => void (disc.dispose(), halo.map?.dispose(), halo.dispose()), [disc, halo]);
-  const pos: [number, number, number] = [-70, 9, -200];
-  return (
-    <group position={pos}>
-      <mesh material={disc}>
-        <sphereGeometry args={[2.6, 24, 24]} />
-      </mesh>
-      <sprite material={halo} scale={[38, 38, 1]} />
-    </group>
-  );
-}
+import { ModelCar, ModelTruck } from "./zones/Vehicles";
 
 /* ---------------- Distant skyline silhouettes + window lights ---------------- */
 
@@ -303,8 +173,9 @@ function Traffic({ count, reducedMotion }: { count: number; reducedMotion: boole
     () =>
       Array.from({ length: count }, (_, i) => ({
         dir: i % 2 ? 1 : -1,
-        lane: i % 2 ? 0.65 : -0.65,
-        speed: 2.2 + ((i * 37) % 10) * 0.25,
+        lane: i % 2 ? 0.8 : -0.8,
+        truck: i % 5 === 3,
+        speed: (i % 5 === 3 ? 1.8 : 2.2) + ((i * 37) % 10) * 0.25,
         offset: (i * 23) % 110,
       })),
     [count],
@@ -327,25 +198,33 @@ function Traffic({ count, reducedMotion }: { count: number; reducedMotion: boole
           position={[0, 0, AVENUE_Z + c.lane]}
           rotation-y={c.dir > 0 ? Math.PI / 2 : -Math.PI / 2}
         >
-          <mesh position={[0, 0.32, 0]} material={mats.paints[(i * 5) % mats.paints.length]}>
-            <boxGeometry args={[0.8, 0.36, 1.7]} />
-          </mesh>
-          {[-0.55, 0.55].map((z) =>
-            [-0.37, 0.37].map((x) => (
-              <mesh key={`${x}${z}`} position={[x, 0.15, z]} rotation-z={Math.PI / 2} material={mats.wheel}>
-                <cylinderGeometry args={[0.15, 0.15, 0.1, 12]} />
+          <Suspense
+            fallback={
+              <group>
+              <mesh position={[0, 0.32, 0]} material={mats.paints[(i * 5) % mats.paints.length]}>
+                <boxGeometry args={[0.8, 0.36, 1.7]} />
               </mesh>
-            )),
-          )}
-          <mesh position={[0, 0.62, -0.1]} material={mats.cabin}>
-            <boxGeometry args={[0.7, 0.26, 0.95]} />
-          </mesh>
-          <mesh position={[0, 0.32, 0.86]} material={mats.head}>
-            <boxGeometry args={[0.6, 0.06, 0.02]} />
-          </mesh>
-          <mesh position={[0, 0.34, -0.86]} material={mats.tail}>
-            <boxGeometry args={[0.6, 0.05, 0.02]} />
-          </mesh>
+              {[-0.55, 0.55].map((z) =>
+                [-0.37, 0.37].map((x) => (
+                  <mesh key={`${x}${z}`} position={[x, 0.15, z]} rotation-z={Math.PI / 2} material={mats.wheel}>
+                    <cylinderGeometry args={[0.15, 0.15, 0.1, 12]} />
+                  </mesh>
+                )),
+              )}
+              <mesh position={[0, 0.62, -0.1]} material={mats.cabin}>
+                <boxGeometry args={[0.7, 0.26, 0.95]} />
+              </mesh>
+              <mesh position={[0, 0.32, 0.86]} material={mats.head}>
+                <boxGeometry args={[0.6, 0.06, 0.02]} />
+              </mesh>
+              <mesh position={[0, 0.34, -0.86]} material={mats.tail}>
+                <boxGeometry args={[0.6, 0.05, 0.02]} />
+              </mesh>
+              </group>
+            }
+          >
+            {c.truck ? <ModelTruck /> : <ModelCar paint={i * 3 + 1} />}
+          </Suspense>
         </group>
       ))}
     </group>
@@ -398,9 +277,7 @@ export function Environment({
     <>
       <color attach="background" args={[THEME.background]} />
       <fog attach="fog" args={[THEME.fog.color, THEME.fog.near, THEME.fog.far]} />
-      <Sky />
-      <Sun />
-      <HorizonLine />
+      {/* The HDRI provides the visible sky (see CityScene). */}
       <Skyline count={mobile ? 70 : 170} />
 
       <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>

@@ -73,7 +73,7 @@ function FlowLine({ flow }: { flow: Flow }) {
   const eqFocus = focus === "eq";
   const target = energy
     ? focus === null
-      ? 0.55
+      ? 0.3
       : involved
         ? 1
         : eqFocus
@@ -83,7 +83,7 @@ function FlowLine({ flow }: { flow: Flow }) {
       ? 1
       : involved
         ? 0.45
-        : 0.1;
+        : 0;
   const baseColor = energy ? C.amberDeep : DATA;
   const tmp = useMemo(() => new THREE.Color(), []);
 

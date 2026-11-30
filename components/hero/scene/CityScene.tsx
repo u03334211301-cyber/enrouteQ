@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment as EnvMap, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { EffectComposer, N8AO, Vignette } from "@react-three/postprocessing";
@@ -12,6 +12,9 @@ import { EnergyFlows } from "./EnergyFlows";
 import { CameraRig } from "./CameraRig";
 import { Details, ShadowSetup } from "./Details";
 import { THEME } from "./palette";
+import { preloadModels } from "./models";
+
+preloadModels();
 import { Depot } from "./zones/Depot";
 import { ChargingHub } from "./zones/ChargingHub";
 import { Solar } from "./zones/Solar";
@@ -19,6 +22,9 @@ import { Battery } from "./zones/Battery";
 import { Grid } from "./zones/Grid";
 import { ControlCentre } from "./zones/ControlCentre";
 import { Wash } from "./zones/Wash";
+
+/** Turns the HDRI so its sun sits behind the key light (radians). */
+const SKY_ROTATION = 2.3;
 
 export interface CitySceneProps {
   activeId: ZoneId | null;
@@ -93,14 +99,26 @@ export default function CityScene(props: CitySceneProps) {
       <SceneContext.Provider value={state}>
         <Environment mobile={mobile} reducedMotion={reducedMotion} shadows={shadows} />
         <Details mobile={mobile} />
-        {/* Procedural studio-sky reflections (no HDRI download): soft daylight on glass,
-            paint and metal so the materials read as real surfaces. */}
-        <EnvMap resolution={128} frames={1} environmentIntensity={0.55}>
-          <Lightformer form="rect" intensity={2.2} color="#FFFFFF" position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[30, 30, 1]} />
-          <Lightformer form="rect" intensity={1.2} color="#FFE9C9" position={[-14, 4, 10]} rotation-y={Math.PI / 3} scale={[16, 6, 1]} />
-          <Lightformer form="rect" intensity={0.8} color="#E6EEF5" position={[14, 3, -10]} rotation-y={-Math.PI / 2.5} scale={[16, 6, 1]} />
-          <Lightformer form="ring" intensity={1.5} color="#FFFFFF" position={[0, 2, 16]} scale={6} />
-        </EnvMap>
+        {/* Real daylight: Poly Haven "Kloofendal 48d Partly Cloudy" HDRI (CC0, 1k, 1.4 MB)
+            lights the scene, gives real reflections and shows real clouds as the sky.
+            Until it has loaded, the procedural studio light below stands in. */}
+        <Suspense
+          fallback={
+            <EnvMap resolution={64} frames={1} environmentIntensity={0.55}>
+              <Lightformer form="rect" intensity={2.2} color="#FFFFFF" position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[30, 30, 1]} />
+              <Lightformer form="rect" intensity={1.2} color="#FFE9C9" position={[-14, 4, 10]} rotation-y={Math.PI / 3} scale={[16, 6, 1]} />
+            </EnvMap>
+          }
+        >
+          <EnvMap
+            files="/hdri/sky_1k.hdr"
+            background
+            backgroundIntensity={0.9}
+            environmentIntensity={0.75}
+            environmentRotation={[0, SKY_ROTATION, 0]}
+            backgroundRotation={[0, SKY_ROTATION, 0]}
+          />
+        </Suspense>
         <Grid />
         <Battery />
         <Solar />
