@@ -28,6 +28,7 @@
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-logo: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -149,7 +150,7 @@ button.zone-pill.zone-pill-on {
 .hero-scrim {
   background:
     linear-gradient(90deg, rgba(245, 247, 249, 0.92) 0%, rgba(245, 247, 249, 0.6) 34%, rgba(245, 247, 249, 0) 56%),
-    linear-gradient(180deg, rgba(245, 247, 249, 0.7) 0%, rgba(245, 247, 249, 0) 16%, rgba(245, 247, 249, 0) 82%, rgba(245, 247, 249, 0.95) 100%);
+    linear-gradient(180deg, rgba(245, 247, 249, 0.45) 0%, rgba(245, 247, 249, 0) 12%, rgba(245, 247, 249, 0) 82%, rgba(245, 247, 249, 0.95) 100%);
 }
 @media (max-width: 767px) {
   .hero-scrim {
@@ -223,5 +224,52 @@ button.zone-pill.zone-pill-on {
   .loader-shimmer,
   .flow-dash {
     animation: none;
+  }
+}
+
+/* ---------- cinematic hero (components/hero/cinematic) ---------- */
+/* Painted dusk fallback behind the poster: blue-grey sky, warm haze, glowing horizon line. */
+.hero-sky {
+  background:
+    linear-gradient(to right, transparent, rgba(255, 228, 186, 0.9) 50%, transparent) 0 64.4% / 100% 1px no-repeat,
+    radial-gradient(120% 30% at 50% 64.5%, rgba(245, 158, 43, 0.35), transparent 70%),
+    linear-gradient(to bottom, #151d27 0%, #2a3646 25%, #55606c 44%, #9c8c7e 57%, #f0b677 64.5%, #3a4552 66%, #0b0f14 100%);
+}
+
+/* Entrance motion: CSS so it runs from first paint, before hydration. */
+@keyframes hero-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-fade {
+  animation: hero-fade var(--hero-duration, 600ms) cubic-bezier(0.22, 1, 0.36, 1) var(--hero-delay, 0ms) both;
+}
+.hero-rise {
+  animation: hero-rise var(--hero-duration, 800ms) cubic-bezier(0.22, 1, 0.36, 1) var(--hero-delay, 0ms) both;
+}
+
+/* Scroll cue: a thin light travelling down a 1px line. */
+@keyframes hero-scroll-line {
+  0% { transform: translateY(-100%); }
+  60%, 100% { transform: translateY(100%); }
+}
+.hero-scroll-line {
+  animation: hero-scroll-line 2.4s cubic-bezier(0.65, 0, 0.35, 1) 1.6s infinite;
+  transform: translateY(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fade,
+  .hero-rise,
+  .hero-scroll-line {
+    animation: none;
+  }
+  .hero-scroll-line {
+    transform: none;
+    opacity: 0.5;
   }
 }

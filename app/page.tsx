@@ -1,39 +1,17 @@
-import Link from "next/link";
-import { CityHero } from "@/components/hero/CityHero";
-import { Logo } from "@/components/Logo";
+import { Hero } from "@/components/hero/cinematic/Hero";
 import { Highlight } from "@/components/hero/Highlight";
 import { zones } from "@/content/zones";
-import { links } from "@/content/site";
 
 /**
- * Homepage. The hero is the interactive city; everything below is the existing
- * long-scroll page (placeholder sections here). `#explore` lists every place as plain
- * HTML so the zone copy is indexable and reachable without the 3D scene.
+ * Homepage. Cinematic hero (copy + media in content/hero.config.ts), then the long-scroll
+ * page (placeholder sections here). The interactive 3D city now lives at /city.
  */
 export default function Home() {
   return (
     <>
-      {/* Site header (stands in for the existing site header) */}
-      <header className="absolute inset-x-0 top-0 z-40 flex items-center justify-between px-5 py-5 md:px-10 lg:px-16">
-        <Link href="/" aria-label="enrouteQ home">
-          <Logo />
-        </Link>
-        <nav aria-label="Main" className="flex items-center gap-6 text-[14px] text-body">
-          <a href="#explore" className="hidden hover:text-ink md:inline">
-            Services
-          </a>
-          <a href={links.talk} className="hidden hover:text-ink md:inline">
-            Contact
-          </a>
-          <a href={links.simulate} className="btn-secondary !py-2 !text-[13px]">
-            Simulate your site
-          </a>
-        </nav>
-      </header>
+      <Hero />
 
       <main>
-        <CityHero />
-
         <section id="explore" aria-labelledby="explore-title" className="bg-page-2 px-5 py-24 md:px-10 lg:px-16">
           <div className="mx-auto max-w-6xl">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-amber-ink">◆ One connected energy district</p>
@@ -57,8 +35,8 @@ export default function Home() {
                         </li>
                       ))}
                     </ul>
-                    <a href={`#${z.id}`} className="mt-auto pt-5 text-[14px] font-medium text-amber-ink hover:text-ink">
-                      See it in the city ↑
+                    <a href={`/city#${z.id}`} className="mt-auto pt-5 text-[14px] font-medium text-amber-ink hover:text-ink">
+                      See it in the city →
                     </a>
                   </article>
                 </li>
@@ -72,6 +50,10 @@ export default function Home() {
           <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-meta">◆ Rest of the homepage continues here</p>
         </section>
       </main>
+
+      <footer className="border-t border-ink/8 bg-page px-5 py-8 text-[12px] leading-relaxed text-meta md:px-10 lg:px-16">
+        <p>© EnrouteQ AB · Live in Sweden &amp; Estonia</p>
+      </footer>
     </>
   );
 }
