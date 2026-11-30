@@ -1,69 +1,77 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CityHero } from "@/components/hero/CityHero";
+import { Logo } from "@/components/Logo";
+import { Highlight } from "@/components/hero/Highlight";
+import { zones } from "@/content/zones";
+import { links } from "@/content/site";
 
+/**
+ * Homepage. The hero is the interactive city; everything below is the existing
+ * long-scroll page (placeholder sections here). `#explore` lists every place as plain
+ * HTML so the zone copy is indexable and reachable without the 3D scene.
+ */
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+    <>
+      {/* Site header (stands in for the existing site header) */}
+      <header className="absolute inset-x-0 top-0 z-40 flex items-center justify-between px-5 py-5 md:px-10 lg:px-16">
+        <Link href="/" aria-label="enrouteQ home">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="flex items-center gap-6 text-[14px] text-body">
+          <a href="#explore" className="hidden hover:text-white md:inline">
+            Services
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+          <a href={links.talk} className="hidden hover:text-white md:inline">
+            Contact
           </a>
-        </div>
+          <a href={links.simulate} className="btn-secondary !py-2 !text-[13px]">
+            Simulate your site
+          </a>
+        </nav>
+      </header>
+
+      <main>
+        <CityHero />
+
+        <section id="explore" aria-labelledby="explore-title" className="bg-ground px-5 py-24 md:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-amber">◆ One connected energy district</p>
+            <h2 id="explore-title" className="mt-4 max-w-3xl font-display text-[32px] font-light leading-tight tracking-[-0.02em] text-white md:text-[44px]">
+              Going electric turns one job into five. <span className="text-sky">One partner does all five.</span>
+            </h2>
+            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {zones.map((z) => (
+                <li key={z.id}>
+                  <article className="flex h-full flex-col rounded-[22px] border border-white/8 bg-surface/50 p-6">
+                    <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-amber">◆ {z.eyebrow}</p>
+                    <h3 className="mt-3 font-display text-[21px] font-light leading-snug text-white">
+                      <Highlight text={z.title} highlight={z.highlight} />
+                    </h3>
+                    <p className="mt-3 text-[14px] leading-relaxed text-body">{z.description}</p>
+                    <ul className="mt-4 space-y-1.5 text-[13.5px] text-ink-2">
+                      {z.bullets.map((b) => (
+                        <li key={b} className="flex gap-2.5">
+                          <span className="mt-[7px] h-1 w-1 shrink-0 rotate-45 bg-amber" aria-hidden />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                    <a href={`#${z.id}`} className="mt-auto pt-5 text-[14px] font-medium text-amber hover:text-white">
+                      See it in the city ↑
+                    </a>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Placeholder for the rest of the existing long-scroll homepage */}
+        <section className="border-t border-white/5 bg-deep px-5 py-32 text-center md:px-10">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-meta">◆ Rest of the homepage continues here</p>
+        </section>
       </main>
-    </div>
+    </>
   );
 }

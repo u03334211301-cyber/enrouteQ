@@ -1,36 +1,122 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# enrouteQ: Virtual City hero
 
-## Getting Started
-
-First, run the development server:
+The homepage hero is an interactive 3D energy district. Every place in the city is one of
+our services. Click a place and the camera flies in, the place comes alive and a panel
+explains it.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Stack: Next.js 16 (App Router) · TypeScript · Tailwind 4 · three.js via
+@react-three/fiber + drei · @react-three/postprocessing (bloom, vignette) · Framer Motion.
+All geometry is built in code: there are no model files to download (the 3D code is about
+300 KB gzipped).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 1. Editing content (no 3D code needed)
 
-## Learn More
+| What | File |
+| --- | --- |
+| Hero eyebrow, H1, highlighted phrase, sub, CTAs, hint, tour timing, eQ modules (live / coming), links | `content/site.ts` |
+| Every place: name, eyebrow, title, highlight, description, 3 bullets, stats, CTA | `content/zones.ts` |
+| **All numbers** (shown as `[X]` until approved) | `content/numbers.ts` |
 
-To learn more about Next.js, take a look at the following resources:
+Rules:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `highlight` must be an exact substring of the headline or title. It is shown in Sky
+  blue. Use one highlighted phrase per headline at most.
+- `bullets` must have exactly three items. `stats` takes one or two.
+- The tour and "Next place" order is `zoneOrder` at the bottom of `content/zones.ts`.
+- `extra: "gridLimit"` adds the GRID LIMIT chart (Grid connection) and
+  `extra: "modules"` adds the eQ module chips (eQ control centre).
+- Mark eQ modules `live` or `coming` in `content/site.ts`. Live chips are lit and get a
+  cyan live dot; coming ones are dimmed and marked "soon".
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Every zone's copy is also rendered as plain HTML in the `#explore` section under the hero
+(`app/page.tsx`), so it is indexable and reachable without the 3D scene.
 
-## Deploy on Vercel
+## 2. Tuning camera shots
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Each place in `content/zones.ts` has:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `cameraPosition`: where the camera sits for the close-up (world units).
+- `cameraTarget`: the point it looks at.
+
+Tips: keep the camera about 12–18 units from the target and 5–9 units up. The panel
+covers the right ~30% of the screen, so the rig slides the shot left automatically (see
+`framing()` in `components/hero/scene/CameraRig.tsx`). On phones the shot is pulled
+back 1.6× and moved above the bottom sheet.
+
+The overview orbit (distance, height, drift speed and amount) is `OVERVIEW` in
+`CameraRig.tsx`. Flights take 1.2 s with ease-in-out (`FLY_SECONDS`). Deep-linking
+(`/#battery`) is the fastest way to check a shot: edit, save, reload.
+
+## 3. Moving or swapping models
+
+```
+components/hero/scene/
+  CityScene.tsx      Canvas, adaptive DPR, bloom, which places are in the city
+  CameraRig.tsx      overview drift, fly-to tween, framing offset
+  Environment.tsx    sky, horizon line, sun, skyline, ground grid, roads, traffic, lights
+  EnergyFlows.tsx    animated energy (amber) and eQ data (sky) lines + PORTS
+  ZoneShell.tsx      per-place hover/click hit box, footprint glow, label pill, materials
+  zones/*.tsx        one file per place (Depot, ChargingHub, Solar, Battery, Grid, ControlCentre, Wash)
+```
+
+- **Move a place:** change `position` in `content/zones.ts`, then update its camera shot
+  and its line anchor in `PORTS` (`EnergyFlows.tsx`).
+- **Swap in a GLB model:** inside the place's file, replace the `*Model` component body
+  with drei's `useGLTF`, keeping it wrapped in `<ZoneShell>`:
+
+  ```tsx
+  const { scene } = useGLTF("/models/depot.glb"); // Draco/meshopt-compressed, keep the hero under ~3 MB
+  return <primitive object={scene} />;
+  ```
+
+  `ZoneShell` still handles hover, click, label and footprint. To keep the hover/focus
+  glow, assign the zone materials from `useZoneKit().mats` (`body`, `glow`, `edge`, …) to
+  the model's meshes, or read `useZoneKit().anim.current.lvl` (0–1) in `useFrame`.
+  Resize the hit box with the `hit` prop if the model is a different size.
+- **Colours:** brand colours live in `app/globals.css` (`@theme`) and
+  `components/hero/scene/palette.ts`. Keep the two in sync.
+
+## 4. Behaviour reference
+
+- **Overview:** slow drift orbit plus a slight mouse parallax. The hero text is real HTML
+  on the left.
+- **Hover:** the place brightens, gets an amber outline and a label pill, and the others
+  dim. Hovering a dock chip does the same.
+- **Click or tap:** a 1.2 s fly-in. The hero text fades out, the panel slides in (a bottom
+  sheet on phones) and the place's animation speeds up.
+- **Keys:** Tab through the dock; ← / → move between chips in the dock, or between places
+  while one is open; Enter opens; Esc goes back to the city. Focus moves to the panel
+  heading on open and returns to the opener (or the dock chip) on close.
+- **Tour:** "Take the tour" or the dock's Tour chip plays every place for 6 s each
+  (`tour.secondsPerZone`), with pause/resume/stop. It pauses while the hero is off-screen.
+- **Deep links:** `/#depot`, `/#charging`, `/#solar`, `/#battery`, `/#grid`, `/#eq`,
+  `/#wash`. The hash updates as you browse (using replaceState, so no history spam).
+- **Scroll:** the canvas never captures the wheel or touch scroll. Rendering stops when the
+  hero leaves the viewport.
+- **Reduced motion:** no camera flights or drift. The scene cuts between framed shots
+  behind a 0.2 s cross-fade, and the line and loader animations stop.
+- **No WebGL:** a static illustrated city (inline SVG) with HTML hotspot buttons and the
+  same panels. Force it for QA with `?nowebgl`. Hotspot positions are `hotspot`
+  (in % of a 16:9 frame) in `content/zones.ts`.
+- **Performance:** DPR adapts between 1 and 2 (1–1.5 on phones). If the frame rate keeps
+  dropping, bloom is switched off. Phones get no bloom, fewer stars, buildings and cars,
+  and no eQ data lines.
+- **Loading:** the horizon line, logo and a shimmer show until the first frames are drawn.
+
+## 5. To do before launch
+
+- Replace the placeholder logo in `components/Logo.tsx` with the official SVG
+  (put it at `public/brand/enrouteq-logo.svg`).
+- Fill in `content/numbers.ts` and confirm which eQ modules are live.
+- Point the links in `content/site.ts` (`/simulate`, `/contact`, …) at the real pages.
+- The header and the sections below the hero in `app/page.tsx` stand in for the existing
+  site. Drop `<CityHero />` into the real homepage and keep the `#explore` section, or an
+  equivalent, for SEO.

@@ -1,26 +1,222 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* enrouteQ brand tokens (keep in sync with components/hero/scene/palette.ts) */
+@theme {
+  --color-ground: #0f151c;
+  --color-deep: #0b0f14;
+  --color-surface: #1a2430;
+  --color-raised: #223040;
+  --color-line: #33465a;
+  --color-amber: #ffb547;
+  --color-amber-deep: #f59e2b;
+  --color-sky: #9cc9ff;
+  --color-blue: #3a6fb0;
+  --color-signal: #00dbdb;
+  --color-lime: #ebf25e;
+  --color-ink: #ffffff;
+  --color-ink-2: #f1f4f7;
+  --color-body: #b4bdc7;
+  --color-meta: #8a96a3;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+  --font-logo: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-deep);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ground);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+/* ---------- glass ---------- */
+.glass {
+  background: rgba(15, 21, 28, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  backdrop-filter: blur(32px) saturate(140%);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 30px 80px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- buttons (Amber Deep for all buttons) ---------- */
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.7rem 1.25rem;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.btn-primary {
+  background: var(--color-amber-deep);
+  color: #0b0f14;
+  box-shadow: 0 0 0 0 rgba(245, 158, 43, 0);
+}
+.btn-primary:hover {
+  background: var(--color-amber);
+  box-shadow: 0 0 24px -4px rgba(245, 158, 43, 0.6);
+}
+.btn-secondary {
+  border: 1px solid var(--color-amber-deep);
+  color: var(--color-ink-2);
+}
+.btn-secondary:hover {
+  background: rgba(245, 158, 43, 0.1);
+  color: #fff;
+}
+.btn-ghost {
+  color: var(--color-amber);
+  padding-inline: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.btn-ghost:hover {
+  color: #fff;
+}
+
+/* ---------- 3D label pill + fallback hotspots ---------- */
+.zone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: rgba(11, 15, 20, 0.72);
+  border: 1px solid rgba(255, 181, 71, 0.45);
+  color: #f1f4f7;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 0 24px -6px rgba(255, 181, 71, 0.5);
+}
+.zone-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-amber);
+  box-shadow: 0 0 8px var(--color-amber);
+}
+button.zone-pill {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  cursor: pointer;
+}
+button.zone-pill:hover,
+button.zone-pill.zone-pill-on {
+  border-color: rgba(255, 181, 71, 0.6);
+  box-shadow: 0 0 24px -6px rgba(255, 181, 71, 0.5);
+}
+
+/* ---------- hero scrims ---------- */
+.hero-scrim {
+  background:
+    linear-gradient(90deg, rgba(11, 15, 20, 0.78) 0%, rgba(11, 15, 20, 0.35) 34%, rgba(11, 15, 20, 0) 56%),
+    linear-gradient(180deg, rgba(11, 15, 20, 0.55) 0%, rgba(11, 15, 20, 0) 18%, rgba(11, 15, 20, 0) 80%, rgba(15, 21, 28, 0.9) 100%);
+}
+@media (max-width: 767px) {
+  .hero-scrim {
+    background: linear-gradient(180deg, rgba(11, 15, 20, 0.85) 0%, rgba(11, 15, 20, 0.55) 40%, rgba(11, 15, 20, 0) 62%, rgba(15, 21, 28, 0.6) 100%);
+  }
+}
+
+/* ---------- horizon motif ---------- */
+.horizon-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffb547 20%, #ffb547 80%, transparent);
+  box-shadow:
+    0 0 12px 1px rgba(255, 181, 71, 0.55),
+    0 0 40px 4px rgba(255, 181, 71, 0.18);
+}
+
+/* ---------- loader + tour ---------- */
+@keyframes shimmer {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+.loader-shimmer {
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+@keyframes tour-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+.tour-progress {
+  animation-name: tour-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* ---------- fallback city ---------- */
+.fallback-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 16 / 9;
+  width: max(100%, calc(max(100svh, 620px) * 16 / 9));
+  transform: translate(-50%, -50%);
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.flow-dash {
+  stroke-dasharray: 10 10;
+  animation: flow 1.6s linear infinite;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-shimmer,
+  .flow-dash {
+    animation: none;
+  }
 }
