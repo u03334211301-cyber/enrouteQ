@@ -68,7 +68,7 @@ function WashModel() {
 
 export function Wash() {
   return (
-    <ZoneShell zone={zoneById.wash} footprint={[10, 5]} hit={[10, 3.4, 5]}>
+    <ZoneShell zone={zoneById.wash} surface="asphalt" footprint={[10, 5]} hit={[10, 3.4, 5]}>
       <WashModel />
     </ZoneShell>
   );

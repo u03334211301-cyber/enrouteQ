@@ -5,7 +5,7 @@
  * - id            URL hash (#depot) and internal key. Don't rename without updating links.
  * - name          Short label used in the hover pill and the dock.
  * - eyebrow       Mono caps line above the title (◆ is added automatically).
- * - title         Panel headline. `highlight` (optional) must be an exact substring: shown in Sky.
+ * - title         Panel headline. `highlight` (optional) must be an exact substring: shown in Amber.
  * - description   Two short lines.
  * - bullets       Exactly three points.
  * - stats         One or two key numbers. Values come from content/numbers.ts.

@@ -85,7 +85,7 @@ function ControlModel() {
 
 export function ControlCentre() {
   return (
-    <ZoneShell zone={zoneById.eq} footprint={[6.6, 6.6]} hit={[6.6, 11.5, 6.6]} labelHeight={12.6}>
+    <ZoneShell zone={zoneById.eq} surface="paving" footprint={[6.6, 6.6]} hit={[6.6, 11.5, 6.6]} labelHeight={12.6}>
       <ControlModel />
     </ZoneShell>
   );

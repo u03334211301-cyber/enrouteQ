@@ -35,8 +35,8 @@ function Modules() {
             key={m.name}
             className={
               m.status === "live"
-                ? "flex items-center gap-1.5 rounded-full border border-amber/40 bg-amber/[0.07] px-2.5 py-1 text-[12px] text-ink-2"
-                : "flex items-center gap-1.5 rounded-full border border-white/8 px-2.5 py-1 text-[12px] text-meta/70"
+                ? "flex items-center gap-1.5 rounded-full border border-amber-deep/50 bg-amber/[0.12] px-2.5 py-1 text-[12px] text-ink-2"
+                : "flex items-center gap-1.5 rounded-full border border-ink/8 px-2.5 py-1 text-[12px] text-meta/70"
             }
           >
             {m.status === "live" ? (
@@ -80,10 +80,10 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
           : "glass absolute bottom-6 right-6 top-24 z-30 flex w-[420px] flex-col overflow-y-auto px-7 py-6 xl:right-10"
       }
     >
-      {mobile && <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden />}
+      {mobile && <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink/20" aria-hidden />}
 
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-amber">◆ {zone.eyebrow}</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-amber-ink">◆ {zone.eyebrow}</p>
         <div className="flex items-center gap-3">
           <span className="font-mono text-[11px] tabular-nums text-meta">
             {String(index + 1).padStart(2, "0")} / {String(zoneOrder.length).padStart(2, "0")}
@@ -92,7 +92,7 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
             type="button"
             onClick={onBack}
             aria-label="Close and go back to city"
-            className="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-body transition hover:border-white/25 hover:text-white"
+            className="grid h-8 w-8 place-items-center rounded-full border border-ink/10 text-body transition hover:border-ink/25 hover:text-ink"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
               <path d="M1 1l10 10M11 1 1 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -114,7 +114,7 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
             id={titleId}
             ref={headingRef}
             tabIndex={-1}
-            className="mt-4 font-display text-[26px] font-light leading-[1.15] tracking-[-0.015em] text-white outline-none focus-visible:outline-none md:text-[30px]"
+            className="mt-4 font-display text-[26px] font-light leading-[1.15] tracking-[-0.015em] text-ink outline-none focus-visible:outline-none md:text-[30px]"
           >
             <Highlight text={zone.title} highlight={zone.highlight} />
           </h2>
@@ -131,13 +131,13 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
 
           <dl className="mt-6 grid grid-cols-2 gap-3">
             {zone.stats.map((s) => (
-              <div key={s.label} className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
+              <div key={s.label} className="rounded-2xl border border-ink/8 bg-ink/[0.02] px-4 py-3">
                 <dt className="sr-only">{s.label}</dt>
                 <dd>
-                  <span className="font-display text-[28px] font-light leading-none text-amber tabular-nums">
+                  <span className="font-display text-[28px] font-light leading-none text-amber-ink tabular-nums">
                     {s.value}
                   </span>
-                  {s.unit && <span className="ml-1 font-mono text-[12px] text-amber/80">{s.unit}</span>}
+                  {s.unit && <span className="ml-1 font-mono text-[12px] text-amber-ink/80">{s.unit}</span>}
                   <span aria-hidden className="mt-1.5 block text-[12px] leading-snug text-meta">
                     {s.label}
                   </span>
@@ -172,7 +172,7 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
 
       {tour.on && (
         <div className="mt-6">
-          <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-ink/10">
             <div
               key={zone.id}
               className="tour-progress h-full bg-amber"
@@ -185,10 +185,10 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
           <div className="mt-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-meta">
             <span>Guided tour</span>
             <span className="flex gap-3">
-              <button type="button" onClick={onToggleTour} className="text-ink-2 hover:text-amber">
+              <button type="button" onClick={onToggleTour} className="text-ink-2 hover:text-amber-ink">
                 {tour.paused ? "▶ Resume" : "❚❚ Pause"}
               </button>
-              <button type="button" onClick={onStopTour} className="hover:text-amber">
+              <button type="button" onClick={onStopTour} className="hover:text-amber-ink">
                 Stop
               </button>
             </span>
@@ -198,11 +198,11 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
 
       <nav
         aria-label="Places"
-        className={`mt-6 flex items-center justify-between gap-2 border-t border-white/8 pt-4 text-[14px] ${
-          mobile ? "sticky -bottom-5 -mx-5 bg-[#0d1319]/95 px-5 pb-5 backdrop-blur-xl" : ""
+        className={`mt-6 flex items-center justify-between gap-2 border-t border-ink/8 pt-4 text-[14px] ${
+          mobile ? "sticky -bottom-5 -mx-5 bg-white/95 px-5 pb-5 backdrop-blur-xl" : ""
         }`}
       >
-        <button type="button" onClick={onBack} className="text-body transition hover:text-white">
+        <button type="button" onClick={onBack} className="text-body transition hover:text-ink">
           ← Back to city
         </button>
         <span className="flex items-center gap-1">
@@ -210,11 +210,11 @@ export const ExplainerPanel = forwardRef<HTMLHeadingElement, Props>(function Exp
             type="button"
             onClick={onPrev}
             aria-label="Previous place"
-            className="grid h-8 w-8 place-items-center rounded-full text-body hover:text-white"
+            className="grid h-8 w-8 place-items-center rounded-full text-body hover:text-ink"
           >
             ‹
           </button>
-          <button type="button" onClick={onNext} className="font-medium text-amber transition hover:text-white">
+          <button type="button" onClick={onNext} className="font-medium text-amber-ink transition hover:text-ink">
             Next place → <span className="sr-only">{next.name}</span>
           </button>
         </span>

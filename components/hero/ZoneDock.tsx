@@ -45,7 +45,7 @@ export function ZoneDock({ activeId, hoveredId, onSelect, onHover, onTour, touri
       <button
         type="button"
         onClick={onTour}
-        className="flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-amber transition hover:bg-white/5"
+        className="flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-amber-ink transition hover:bg-ink/5"
         aria-label={touring ? "Restart guided tour" : "Take the guided tour"}
       >
         <svg width="9" height="10" viewBox="0 0 9 10" aria-hidden>
@@ -53,7 +53,7 @@ export function ZoneDock({ activeId, hoveredId, onSelect, onHover, onTour, touri
         </svg>
         Tour
       </button>
-      <span className="mx-1 h-5 w-px shrink-0 bg-white/10" aria-hidden />
+      <span className="mx-1 h-5 w-px shrink-0 bg-ink/10" aria-hidden />
       {zoneOrder.map((id) => {
         const z = zoneById[id];
         const active = id === activeId;
@@ -72,15 +72,15 @@ export function ZoneDock({ activeId, hoveredId, onSelect, onHover, onTour, touri
             onBlur={() => onHover(null)}
             className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] transition ${
               active
-                ? "bg-amber-deep/15 text-white ring-1 ring-amber/50"
+                ? "bg-amber/20 text-ink ring-1 ring-amber-deep/60"
                 : hovered
-                  ? "bg-white/[0.06] text-white"
-                  : "text-body hover:bg-white/[0.06] hover:text-white"
+                  ? "bg-ink/[0.06] text-ink"
+                  : "text-body hover:bg-ink/[0.06] hover:text-ink"
             }`}
           >
             <span
               aria-hidden
-              className={`h-1.5 w-1.5 rounded-full transition ${active || hovered ? "bg-amber shadow-[0_0_8px_#FFB547]" : "bg-white/25"}`}
+              className={`h-1.5 w-1.5 rounded-full transition ${active || hovered ? "bg-amber shadow-[0_0_8px_#FFB547]" : "bg-ink/25"}`}
             />
             {z.name}
           </button>

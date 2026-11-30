@@ -10,8 +10,8 @@ export function Logo({ className = "" }: { className?: string }) {
         <path d="M11 1.5 20.5 11 11 20.5 1.5 11Z" fill="none" stroke="#FFB547" strokeWidth="1.6" />
         <path d="M11 6.5 15.5 11 11 15.5 6.5 11Z" fill="#FFB547" />
       </svg>
-      <span className="font-logo text-[19px] font-semibold tracking-[-0.01em] text-white">
-        enroute<span className="text-amber">Q</span>
+      <span className="font-logo text-[19px] font-semibold tracking-[-0.01em] text-ink">
+        enroute<span className="text-amber-ink">Q</span>
       </span>
     </span>
   );

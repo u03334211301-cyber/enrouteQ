@@ -81,7 +81,7 @@ function DepotModel() {
 
 export function Depot() {
   return (
-    <ZoneShell zone={zoneById.depot} footprint={[11.6, 9]} hit={[11.6, 4, 9]}>
+    <ZoneShell zone={zoneById.depot} surface="asphalt" footprint={[11.6, 9]} hit={[11.6, 4, 9]}>
       <DepotModel />
     </ZoneShell>
   );

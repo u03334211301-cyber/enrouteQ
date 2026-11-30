@@ -1,4 +1,4 @@
-/** Renders `text` with the `highlight` substring in Sky (one phrase per headline). */
+/** Renders `text` with the `highlight` substring in Amber (one phrase per headline). */
 export function Highlight({ text, highlight }: { text: string; highlight?: string }) {
   if (!highlight) return <>{text}</>;
   const i = text.indexOf(highlight);
@@ -6,7 +6,7 @@ export function Highlight({ text, highlight }: { text: string; highlight?: strin
   return (
     <>
       {text.slice(0, i)}
-      <span className="text-sky">{highlight}</span>
+      <span className="text-amber-ink">{highlight}</span>
       {text.slice(i + highlight.length)}
     </>
   );

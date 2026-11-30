@@ -217,7 +217,7 @@ export function CityHero() {
       ref={sectionRef}
       id="city"
       aria-label="The enrouteQ energy district"
-      className="relative isolate h-[100svh] min-h-[620px] w-full overflow-hidden bg-deep"
+      className="relative isolate h-[100svh] min-h-[620px] w-full overflow-hidden bg-page"
     >
       {/* ---------- stage ---------- */}
       <div className="absolute inset-0">
@@ -241,10 +241,13 @@ export function CityHero() {
       <AnimatePresence>{!ready && <HeroLoader key="loader" />}</AnimatePresence>
 
       {/* readability scrims */}
-      <div className="hero-scrim pointer-events-none absolute inset-0 z-[11]" aria-hidden />
+      <div
+        className={`hero-scrim pointer-events-none absolute inset-0 z-[11] transition-opacity duration-700 ${activeId ? "opacity-0" : "opacity-100"}`}
+        aria-hidden
+      />
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-0 z-[12] bg-deep transition-opacity duration-200 ${veil ? "opacity-100" : "opacity-0"}`}
+        className={`pointer-events-none absolute inset-0 z-[12] bg-page transition-opacity duration-200 ${veil ? "opacity-100" : "opacity-0"}`}
       />
 
       {/* ---------- hero copy (overview) ---------- */}
@@ -256,10 +259,10 @@ export function CityHero() {
         aria-hidden={!!activeId}
       >
         <div className="max-w-[560px] md:pt-10">
-          <p className="font-mono text-[10.5px] uppercase leading-relaxed tracking-[0.16em] text-amber md:text-[11.5px]">
+          <p className="font-mono text-[10.5px] uppercase leading-relaxed tracking-[0.16em] text-amber-ink md:text-[11.5px]">
             ◆ {hero.eyebrow}
           </p>
-          <h1 className="mt-4 font-display text-[34px] font-light leading-[1.06] tracking-[-0.025em] text-white sm:text-[44px] md:mt-6 md:text-[56px] xl:text-[64px]">
+          <h1 className="mt-4 font-display text-[34px] font-light leading-[1.06] tracking-[-0.025em] text-ink sm:text-[44px] md:mt-6 md:text-[56px] xl:text-[64px]">
             <Highlight text={hero.headline} highlight={hero.highlight} />
           </h1>
           <p className="mt-4 text-[16px] text-body md:mt-6 md:text-[19px]">{hero.sub}</p>
@@ -330,7 +333,7 @@ export function CityHero() {
       {!activeId && (
         <a
           href="#explore"
-          className="absolute bottom-24 left-1/2 z-20 hidden -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.2em] text-meta transition hover:text-white md:block lg:left-16 lg:translate-x-0"
+          className="absolute bottom-24 left-1/2 z-20 hidden -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.2em] text-meta transition hover:text-ink md:block lg:left-16 lg:translate-x-0"
         >
           Scroll ↓
         </a>

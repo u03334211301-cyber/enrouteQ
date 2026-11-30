@@ -38,3 +38,54 @@ export function damp(current: number, target: number, lambda: number, dt: number
 export function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
+
+/**
+ * Scene theme: light ("white mode") daylight look.
+ * All scene surface colours come from here so the look can be tuned in one place.
+ * (The original dark night theme is in git history: commit b9d8be5.)
+ */
+export const THEME = {
+  background: "#EEF2F5",
+  fog: { color: "#EEF2F5", near: 70, far: 190 },
+  sky: { top: "#D9E3EC", horizon: "#F8F4EE", glow: "#FFD9A0", below: "#EEF2F5" },
+  ground: "#D8DCD9",
+  grid: { cell: "#DCE2E7", section: "#CBD3DA" },
+  road: "#6E767E",
+  roadMark: "#FFFFFF",
+  sidewalk: "#E6E8E6",
+  building: "#F4F6F8",
+  buildingEmissive: "#FFFFFF",
+  base: "#C2CAD2",
+  vehicle: "#FFFFFF",
+  glass: "#3E4E60",
+  edgeIdle: "#A9B4BF",
+  line: "#94A0AD",
+  plate: "#FFFFFF",
+  skyline: "#D5DCE3",
+  treeCrown: ["#7F9C66", "#6F8D59", "#8DA873"],
+  treeTrunk: "#6E5A4A",
+  solarPanel: "#2B3846",
+  solarCell: "#5E7186",
+  overLimit: "#7C8895",
+  dataLine: "#3A6FB0",
+  grass: "#A3B78C",
+  /** Ground surface under each place (zone footprint). */
+  surface: {
+    asphalt: "#7C848B",
+    gravel: "#BDC1BE",
+    grass: "#A3B78C",
+    paving: "#E9EAE6",
+  },
+  wheel: "#2B3036",
+  /** Paint colours for cars (traffic and charging hub). */
+  carPaint: ["#F2F3F4", "#B9BEC3", "#4A4F55", "#23272C", "#8E2F2A", "#CDBFA6", "#FFFFFF"],
+  light: { ambient: 0.15, hemi: 0.45, sun: 3, fill: 0.4 },
+} as const;
+
+/**
+ * Glow strength. On a light background values above 1 just clip to white, so the
+ * amber accents are capped at full amber instead of "blooming".
+ */
+export function glowGain(k: number) {
+  return Math.min(1, 0.5 + 0.38 * k);
+}

@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { Grid, Stars } from "@react-three/drei";
-import { C, hex } from "./palette";
+import { Grid } from "@react-three/drei";
+import { C, THEME } from "./palette";
 
 /* ---------------- Sky dome with glowing horizon ---------------- */
 
@@ -26,8 +26,7 @@ void main() {
   float h = normalize(vDir).y - uOffset;
   vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.45, h));
   // warm glow hugging the horizon
-  col += uGlow * exp(-abs(h) * 38.0) * 0.32;
-  col += uHorizon * exp(-abs(h) * 9.0) * 0.35;
+  col = mix(col, uGlow, exp(-abs(h) * 30.0) * 0.35);
   col = h < 0.0 ? mix(col, uBelow, smoothstep(0.0, 0.04, -h)) : col;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -42,10 +41,10 @@ function Sky() {
         depthWrite: false,
         fog: false,
         uniforms: {
-          uTop: { value: new THREE.Color("#07090d") },
-          uHorizon: { value: new THREE.Color("#1b2c44") },
-          uGlow: { value: C.amber.clone() },
-          uBelow: { value: C.deep.clone() },
+          uTop: { value: new THREE.Color(THEME.sky.top) },
+          uHorizon: { value: new THREE.Color(THEME.sky.horizon) },
+          uGlow: { value: new THREE.Color(THEME.sky.glow) },
+          uBelow: { value: new THREE.Color(THEME.sky.below) },
           // the visible horizon sits slightly below eye level (see HorizonLine)
           uOffset: { value: -HORIZON_DROP },
         },
@@ -72,11 +71,11 @@ function HorizonLine() {
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: C.amber.clone().multiplyScalar(1.8),
+        color: C.amberDeep.clone(),
         toneMapped: false,
         fog: false,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.75,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
@@ -90,7 +89,7 @@ function HorizonLine() {
   });
   return (
     <mesh ref={ref} material={mat} renderOrder={-5}>
-      <cylinderGeometry args={[HORIZON_RADIUS, HORIZON_RADIUS, 0.35, 160, 1, true]} />
+      <cylinderGeometry args={[HORIZON_RADIUS, HORIZON_RADIUS, 0.28, 160, 1, true]} />
     </mesh>
   );
 }
@@ -114,14 +113,13 @@ function Sun() {
   const { disc, halo } = useMemo(() => {
     const tex = glowTexture();
     return {
-      disc: new THREE.MeshBasicMaterial({ color: C.lime.clone().multiplyScalar(1.4), toneMapped: false, fog: false }),
+      disc: new THREE.MeshBasicMaterial({ color: C.lime.clone(), toneMapped: false, fog: false }),
       halo: new THREE.SpriteMaterial({
         map: tex,
         color: C.lime.clone(),
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.55,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
         toneMapped: false,
         fog: false,
       }),
@@ -188,7 +186,7 @@ function Skyline({ count }: { count: number }) {
       opacity: 0.9,
       fog: false,
     });
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#0c121a"), fog: false });
+    const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(THEME.skyline) });
     return { mat, lightsGeo, lightsMat, boxes };
   }, [count]);
 
@@ -209,7 +207,6 @@ function Skyline({ count }: { count: number }) {
       <instancedMesh ref={ref} args={[undefined, undefined, boxes.length]} material={mat}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
-      <points geometry={lightsGeo} material={lightsMat} />
     </group>
   );
 }
@@ -220,28 +217,65 @@ const AVENUE_Z = 9.6;
 const CROSS_X = 11.65;
 
 function Roads() {
-  const { road, dash } = useMemo(
+  const { road, mark, walk, curb } = useMemo(
     () => ({
-      road: new THREE.MeshStandardMaterial({ color: new THREE.Color("#121921"), roughness: 0.9 }),
-      dash: new THREE.MeshBasicMaterial({ color: C.border.clone(), toneMapped: false }),
+      road: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.road), roughness: 0.92 }),
+      mark: new THREE.MeshStandardMaterial({ color: new THREE.Color("#F4F4F2"), roughness: 0.7 }),
+      walk: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.sidewalk), roughness: 0.95 }),
+      curb: new THREE.MeshStandardMaterial({ color: new THREE.Color("#C9CCCB"), roughness: 0.9 }),
     }),
     [],
   );
-  useEffect(() => () => void (road.dispose(), dash.dispose()), [road, dash]);
-  const dashes = useMemo(() => Array.from({ length: 40 }, (_, i) => -60 + i * 3), []);
+  useEffect(
+    () => () => void (road.dispose(), mark.dispose(), walk.dispose(), curb.dispose()),
+    [road, mark, walk, curb],
+  );
+  const dashes = useMemo(() => Array.from({ length: 44 }, (_, i) => -66 + i * 3), []);
+  const W = 3.2; // avenue width
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, AVENUE_Z]} material={road}>
-        <planeGeometry args={[130, 2.8]} />
+      {/* sidewalks with a slight curb */}
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh position={[0, 0.06, AVENUE_Z + side * (W / 2 + 0.75)]} material={walk} receiveShadow>
+            <boxGeometry args={[140, 0.12, 1.5]} />
+          </mesh>
+          <mesh position={[0, 0.07, AVENUE_Z + side * (W / 2 + 0.03)]} material={curb} receiveShadow>
+            <boxGeometry args={[140, 0.14, 0.08]} />
+          </mesh>
+        </group>
+      ))}
+      {/* asphalt */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.008, AVENUE_Z]} material={road} receiveShadow>
+        <planeGeometry args={[140, W]} />
       </mesh>
-      {dashes.map((x) => (
-        <mesh key={x} rotation-x={-Math.PI / 2} position={[x, 0.012, AVENUE_Z]} material={dash}>
-          <planeGeometry args={[1.2, 0.06]} />
+      <mesh rotation-x={-Math.PI / 2} position={[CROSS_X, 0.009, -2.2]} material={road} receiveShadow>
+        <planeGeometry args={[1.8, 23.6]} />
+      </mesh>
+      {/* lane markings: dashed centre, solid edges */}
+      {dashes.map((x) =>
+        Math.abs(x - CROSS_X) < 2.5 ? null : (
+          <mesh key={x} rotation-x={-Math.PI / 2} position={[x, 0.014, AVENUE_Z]} material={mark}>
+            <planeGeometry args={[1.4, 0.07]} />
+          </mesh>
+        ),
+      )}
+      {[-1, 1].map((side) => (
+        <mesh key={side} rotation-x={-Math.PI / 2} position={[0, 0.013, AVENUE_Z + side * (W / 2 - 0.15)]} material={mark}>
+          <planeGeometry args={[140, 0.05]} />
         </mesh>
       ))}
-      <mesh rotation-x={-Math.PI / 2} position={[CROSS_X, 0.007, -2]} material={road}>
-        <planeGeometry args={[1.4, 23]} />
-      </mesh>
+      {/* zebra crossing at the junction */}
+      {Array.from({ length: 7 }, (_, i) => (
+        <mesh
+          key={i}
+          rotation-x={-Math.PI / 2}
+          position={[CROSS_X - 2.4, 0.015, AVENUE_Z - W / 2 + 0.35 + i * 0.42]}
+          material={mark}
+        >
+          <planeGeometry args={[1.1, 0.22]} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -250,13 +284,21 @@ function Traffic({ count, reducedMotion }: { count: number; reducedMotion: boole
   const cars = useRef<(THREE.Group | null)[]>([]);
   const mats = useMemo(
     () => ({
-      body: new THREE.MeshStandardMaterial({ color: C.raised, roughness: 0.6, metalness: 0.3 }),
-      head: new THREE.MeshBasicMaterial({ color: C.white.clone().multiplyScalar(1.6), toneMapped: false }),
-      tail: new THREE.MeshBasicMaterial({ color: C.amberDeep.clone().multiplyScalar(1.3), toneMapped: false }),
+      paints: THEME.carPaint.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0.55 })),
+      wheel: new THREE.MeshStandardMaterial({ color: THEME.wheel, roughness: 0.8 }),
+      cabin: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.glass), roughness: 0.2, metalness: 0.4 }),
+      head: new THREE.MeshBasicMaterial({ color: new THREE.Color("#FFF3D6"), toneMapped: false }),
+      tail: new THREE.MeshBasicMaterial({ color: C.amberDeep.clone(), toneMapped: false }),
     }),
     [],
   );
-  useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
+  useEffect(
+    () => () => {
+      mats.paints.forEach((m) => m.dispose());
+      [mats.cabin, mats.head, mats.tail, mats.wheel].forEach((m) => m.dispose());
+    },
+    [mats],
+  );
   const setup = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({
@@ -285,8 +327,18 @@ function Traffic({ count, reducedMotion }: { count: number; reducedMotion: boole
           position={[0, 0, AVENUE_Z + c.lane]}
           rotation-y={c.dir > 0 ? Math.PI / 2 : -Math.PI / 2}
         >
-          <mesh position={[0, 0.3, 0]} material={mats.body}>
-            <boxGeometry args={[0.8, 0.4, 1.7]} />
+          <mesh position={[0, 0.32, 0]} material={mats.paints[(i * 5) % mats.paints.length]}>
+            <boxGeometry args={[0.8, 0.36, 1.7]} />
+          </mesh>
+          {[-0.55, 0.55].map((z) =>
+            [-0.37, 0.37].map((x) => (
+              <mesh key={`${x}${z}`} position={[x, 0.15, z]} rotation-z={Math.PI / 2} material={mats.wheel}>
+                <cylinderGeometry args={[0.15, 0.15, 0.1, 12]} />
+              </mesh>
+            )),
+          )}
+          <mesh position={[0, 0.62, -0.1]} material={mats.cabin}>
+            <boxGeometry args={[0.7, 0.26, 0.95]} />
           </mesh>
           <mesh position={[0, 0.32, 0.86]} material={mats.head}>
             <boxGeometry args={[0.6, 0.06, 0.02]} />
@@ -302,42 +354,80 @@ function Traffic({ count, reducedMotion }: { count: number; reducedMotion: boole
 
 /* ---------------- Ground + lights ---------------- */
 
-export function Environment({ mobile, reducedMotion }: { mobile: boolean; reducedMotion: boolean }) {
+function SunLight({ shadows }: { shadows: boolean }) {
+  const ref = useRef<THREE.DirectionalLight>(null);
+  useEffect(() => {
+    const l = ref.current;
+    if (!l) return;
+    l.target.position.set(0, 0, -3);
+    l.target.updateMatrixWorld();
+    const cam = l.shadow.camera;
+    cam.left = -42;
+    cam.right = 42;
+    cam.top = 34;
+    cam.bottom = -34;
+    cam.near = 1;
+    cam.far = 160;
+    cam.updateProjectionMatrix();
+    l.shadow.bias = -0.0004;
+    l.shadow.normalBias = 0.03;
+    l.shadow.radius = 4;
+  }, []);
+  return (
+    <directionalLight
+      ref={ref}
+      position={[-34, 46, 30]}
+      color={"#FFF4E2"}
+      intensity={THEME.light.sun}
+      castShadow={shadows}
+      shadow-mapSize={[2048, 2048]}
+    />
+  );
+}
+
+export function Environment({
+  mobile,
+  reducedMotion,
+  shadows,
+}: {
+  mobile: boolean;
+  reducedMotion: boolean;
+  shadows: boolean;
+}) {
   return (
     <>
-      <color attach="background" args={[hex.deep]} />
-      <fog attach="fog" args={[hex.deep, 55, 150]} />
+      <color attach="background" args={[THEME.background]} />
+      <fog attach="fog" args={[THEME.fog.color, THEME.fog.near, THEME.fog.far]} />
       <Sky />
-      <Stars radius={180} depth={40} count={mobile ? 500 : 1400} factor={3} saturation={0} fade speed={reducedMotion ? 0 : 0.3} />
       <Sun />
       <HorizonLine />
       <Skyline count={mobile ? 70 : 170} />
 
       <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>
         <circleGeometry args={[400, 64]} />
-        <meshStandardMaterial color={hex.ground} roughness={1} metalness={0} />
+        <meshStandardMaterial color={THEME.ground} roughness={1} metalness={0} />
       </mesh>
       <Grid
         args={[200, 200]}
         position={[0, 0.004, 0]}
         cellSize={1.5}
         cellThickness={0.5}
-        cellColor={hex.surface}
+        cellColor={THEME.grid.cell}
         sectionSize={9}
         sectionThickness={0.8}
-        sectionColor={hex.raised}
+        sectionColor={THEME.grid.section}
         fadeDistance={85}
         fadeStrength={1.6}
         infiniteGrid
         followCamera={false}
       />
       <Roads />
-      <Traffic count={mobile ? 4 : 10} reducedMotion={reducedMotion} />
+      <Traffic count={mobile ? 4 : 12} reducedMotion={reducedMotion} />
 
-      <ambientLight color={hex.blue} intensity={0.55} />
-      <hemisphereLight args={[hex.sky, hex.deep, 0.55]} />
-      <directionalLight position={[30, 40, 45]} color={hex.sky} intensity={0.9} />
-      <directionalLight position={[-40, 12, -80]} color={"#ffcf8a"} intensity={0.55} />
+      <ambientLight color={"#FFFFFF"} intensity={THEME.light.ambient} />
+      <hemisphereLight args={["#FFFFFF", THEME.base, THEME.light.hemi]} />
+      <SunLight shadows={shadows} />
+      <directionalLight position={[40, 20, -30]} color={"#E8EEF5"} intensity={THEME.light.fill} />
     </>
   );
 }

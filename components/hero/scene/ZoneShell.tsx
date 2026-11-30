@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import type { Zone } from "@/content/zones";
-import { C, damp } from "./palette";
+import { C, THEME, damp, glowGain } from "./palette";
 import { useScene, ZoneKitContext, type ZoneAnim, type ZoneKit } from "./context";
 import { boxGeo, roundedRectPoints } from "./primitives";
 
@@ -14,50 +14,51 @@ const hitMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite:
 function makeMaterials() {
   return {
     body: new THREE.MeshStandardMaterial({
-      color: C.surface,
-      roughness: 0.72,
-      metalness: 0.25,
-      emissive: C.raised,
-      emissiveIntensity: 0.2,
+      color: new THREE.Color(THEME.building),
+      roughness: 0.85,
+      metalness: 0.05,
+      emissive: new THREE.Color(THEME.buildingEmissive),
+      emissiveIntensity: 0.04,
     }),
     dark: new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#121a23"),
-      roughness: 0.85,
-      metalness: 0.2,
+      color: new THREE.Color(THEME.base),
+      roughness: 0.9,
+      metalness: 0.05,
     }),
     light: new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#3a4c60"),
-      roughness: 0.55,
-      metalness: 0.35,
-      emissive: C.border,
-      emissiveIntensity: 0.25,
+      color: new THREE.Color(THEME.vehicle),
+      roughness: 0.5,
+      metalness: 0.1,
+      emissive: new THREE.Color(THEME.buildingEmissive),
+      emissiveIntensity: 0.05,
     }),
     glass: new THREE.MeshStandardMaterial({
-      color: C.blue,
-      roughness: 0.2,
-      metalness: 0.6,
-      emissive: C.blue,
-      emissiveIntensity: 0.35,
-      transparent: true,
-      opacity: 0.7,
+      color: new THREE.Color(THEME.glass),
+      roughness: 0.15,
+      metalness: 0.4,
+      emissive: C.amber.clone(),
+      emissiveIntensity: 0,
     }),
-    glow: new THREE.MeshBasicMaterial({ color: C.amber.clone(), toneMapped: false }),
+    glow: new THREE.MeshBasicMaterial({ color: C.amberDeep.clone(), toneMapped: false }),
     live: new THREE.MeshBasicMaterial({ color: C.signal.clone(), toneMapped: false }),
-    line: new THREE.MeshBasicMaterial({ color: C.border.clone(), toneMapped: false }),
+    line: new THREE.MeshBasicMaterial({ color: new THREE.Color(THEME.line), toneMapped: false }),
     edge: new THREE.LineBasicMaterial({
-      color: C.amber.clone(),
+      color: new THREE.Color(THEME.edgeIdle),
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.8,
       toneMapped: false,
     }),
     edgeSoft: new THREE.LineBasicMaterial({
-      color: C.border.clone(),
+      color: new THREE.Color(THEME.edgeIdle),
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.55,
       toneMapped: false,
     }),
   };
 }
+
+const EDGE_IDLE = new THREE.Color(THEME.edgeIdle);
+const LINE_IDLE = new THREE.Color(THEME.line);
 
 const tmp = new THREE.Color();
 
@@ -70,9 +71,12 @@ export function ZoneShell({
   footprint,
   hit,
   labelHeight,
+  surface = "paving",
   children,
 }: {
   zone: Zone;
+  /** Ground under the place: asphalt yard, gravel, grass or paving. */
+  surface?: keyof typeof THEME.surface;
   footprint: [number, number];
   hit: [number, number, number];
   labelHeight?: number;
@@ -92,7 +96,7 @@ export function ZoneShell({
   const outline = useMemo(() => {
     const geo = new THREE.BufferGeometry().setFromPoints(roundedRectPoints(fw, fd, 0.6));
     const mat = new THREE.LineBasicMaterial({
-      color: C.amber.clone(),
+      color: C.amberDeep.clone(),
       transparent: true,
       opacity: 0,
       toneMapped: false,
@@ -104,12 +108,10 @@ export function ZoneShell({
   const plateMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: C.surface,
+        color: new THREE.Color(THEME.surface[surface]),
         roughness: 0.95,
-        transparent: true,
-        opacity: 0.55,
       }),
-    [],
+    [surface],
   );
 
   useEffect(
@@ -131,21 +133,21 @@ export function ZoneShell({
     s.lvl = (0.15 + 0.6 * s.h + 0.85 * s.a) * (1 - 0.6 * s.d);
     const lvl = s.lvl;
 
-    mats.edge.color.copy(C.amber).multiplyScalar(0.55 + 1.6 * lvl);
-    mats.edge.opacity = 0.35 + 0.65 * Math.min(1, lvl * 1.4);
-    mats.edgeSoft.color.copy(tmp.copy(C.border).lerp(C.amber, Math.min(1, s.h * 0.5 + s.a * 0.25)));
-    mats.edgeSoft.opacity = 0.9 * (1 - 0.5 * s.d);
-    mats.line.color.copy(mats.edgeSoft.color).multiplyScalar(1 - 0.4 * s.d);
-    mats.glow.color.copy(C.amber).multiplyScalar(0.9 + 2.2 * lvl);
-    mats.live.color.copy(C.signal).multiplyScalar(0.8 + 1.8 * lvl);
-    mats.body.emissiveIntensity = (0.18 + 0.35 * s.h + 0.3 * s.a) * (1 - 0.6 * s.d);
-    mats.light.emissiveIntensity = (0.25 + 0.4 * s.h + 0.3 * s.a) * (1 - 0.6 * s.d);
-    mats.glass.emissiveIntensity = (0.3 + 0.5 * s.h + 0.6 * s.a) * (1 - 0.5 * s.d);
+    const focus = Math.min(1, s.h + s.a);
+    // Idle: calm grey line work. Hover / open: edges turn amber.
+    mats.edge.color.copy(tmp.copy(EDGE_IDLE).lerp(C.amberDeep, focus));
+    mats.edge.opacity = (0.75 + 0.25 * focus) * (1 - 0.5 * s.d);
+    mats.edgeSoft.color.copy(tmp.copy(EDGE_IDLE).lerp(C.amberDeep, focus * 0.45));
+    mats.edgeSoft.opacity = (0.5 + 0.2 * focus) * (1 - 0.5 * s.d);
+    mats.line.color.copy(tmp.copy(LINE_IDLE).lerp(C.amberDeep, focus * 0.35));
+    mats.glow.color.copy(C.amberDeep).multiplyScalar(glowGain(0.9 + 2.2 * lvl) * (1 - 0.35 * s.d));
+    mats.live.color.copy(C.signal).multiplyScalar(glowGain(0.8 + 1.8 * lvl));
+    mats.body.emissiveIntensity = 0.04 + 0.08 * focus;
+    mats.light.emissiveIntensity = 0.05 + 0.08 * focus;
 
     const om = outline.material as THREE.LineBasicMaterial;
-    om.opacity = Math.min(1, 0.12 + 0.9 * s.h + 0.6 * s.a) * (1 - 0.7 * s.d);
-    om.color.copy(C.amber).multiplyScalar(1 + 1.5 * (s.h + s.a));
-    plateMat.opacity = 0.45 + 0.25 * (s.h + s.a) - 0.2 * s.d;
+    om.opacity = Math.min(1, 0.05 + 0.95 * s.h + 0.7 * s.a) * (1 - 0.7 * s.d);
+    om.color.copy(C.amberDeep);
   });
 
   const onOver = (e: ThreeEvent<PointerEvent>) => {

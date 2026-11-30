@@ -76,12 +76,13 @@ function HubModel() {
           />
         </group>
       ))}
-      {PARKED.map(([x, side]) => (
-        <Car key={`${x}${side}`} position={[x, 0, side * 1.55]} rotation={[0, side > 0 ? Math.PI : 0, 0]} />
+      {PARKED.map(([x, side], i) => (
+        <Car key={`${x}${side}`} paint={i * 2 + 1} position={[x, 0, side * 1.55]} rotation={[0, side > 0 ? Math.PI : 0, 0]} />
       ))}
       {ARRIVING.map(([x, side], i) => (
         <Car
           key={`a${i}`}
+          paint={i * 3 + 2}
           ref={(g) => void (cars.current[i] = g)}
           position={[x, 0, side * 7.5]}
           rotation={[0, side > 0 ? Math.PI : 0, 0]}
@@ -93,7 +94,7 @@ function HubModel() {
 
 export function ChargingHub() {
   return (
-    <ZoneShell zone={zoneById.charging} footprint={[8, 7]} hit={[8, 3.4, 7]}>
+    <ZoneShell zone={zoneById.charging} surface="asphalt" footprint={[8, 7]} hit={[8, 3.4, 7]}>
       <HubModel />
     </ZoneShell>
   );

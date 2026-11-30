@@ -2,13 +2,16 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Environment as EnvMap, Lightformer, PerformanceMonitor } from "@react-three/drei";
+import { EffectComposer, N8AO, Vignette } from "@react-three/postprocessing";
+import * as THREE from "three";
 import type { ZoneId } from "@/content/zones";
 import { SceneContext, type SceneState } from "./context";
 import { Environment } from "./Environment";
 import { EnergyFlows } from "./EnergyFlows";
 import { CameraRig } from "./CameraRig";
+import { Details, ShadowSetup } from "./Details";
+import { THEME } from "./palette";
 import { Depot } from "./zones/Depot";
 import { ChargingHub } from "./zones/ChargingHub";
 import { Solar } from "./zones/Solar";
@@ -50,6 +53,7 @@ export default function CityScene(props: CitySceneProps) {
   const [dpr, setDpr] = useState(1.25);
   const [lowPower, setLowPower] = useState(false);
   const effects = !mobile && !lowPower;
+  const shadows = !mobile;
 
   const state = useMemo<SceneState>(
     () => ({ activeId, hoveredId, setHovered, select, reducedMotion, mobile }),
@@ -58,15 +62,22 @@ export default function CityScene(props: CitySceneProps) {
 
   return (
     <Canvas
-      flat
+      shadows={shadows ? { type: THREE.PCFSoftShadowMap } : false}
       dpr={dpr}
       frameloop={running ? "always" : "never"}
       camera={{ fov: 38, near: 0.5, far: 600, position: [30, 60, 90] }}
-      gl={{ antialias: !effects, powerPreference: "high-performance", alpha: false, stencil: false }}
+      gl={{
+        antialias: !effects,
+        powerPreference: "high-performance",
+        alpha: false,
+        stencil: false,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 0.95,
+      }}
       style={{ touchAction: "pan-y" }}
       aria-hidden
       onCreated={({ gl }) => {
-        gl.setClearColor("#0B0F14");
+        gl.setClearColor(THEME.background);
       }}
     >
       <PerformanceMonitor
@@ -80,7 +91,16 @@ export default function CityScene(props: CitySceneProps) {
         }}
       />
       <SceneContext.Provider value={state}>
-        <Environment mobile={mobile} reducedMotion={reducedMotion} />
+        <Environment mobile={mobile} reducedMotion={reducedMotion} shadows={shadows} />
+        <Details mobile={mobile} />
+        {/* Procedural studio-sky reflections (no HDRI download): soft daylight on glass,
+            paint and metal so the materials read as real surfaces. */}
+        <EnvMap resolution={128} frames={1} environmentIntensity={0.55}>
+          <Lightformer form="rect" intensity={2.2} color="#FFFFFF" position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[30, 30, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#FFE9C9" position={[-14, 4, 10]} rotation-y={Math.PI / 3} scale={[16, 6, 1]} />
+          <Lightformer form="rect" intensity={0.8} color="#E6EEF5" position={[14, 3, -10]} rotation-y={-Math.PI / 2.5} scale={[16, 6, 1]} />
+          <Lightformer form="ring" intensity={1.5} color="#FFFFFF" position={[0, 2, 16]} scale={6} />
+        </EnvMap>
         <Grid />
         <Battery />
         <Solar />
@@ -90,11 +110,13 @@ export default function CityScene(props: CitySceneProps) {
         <Wash />
         <EnergyFlows showData={!mobile} />
         <CameraRig activeId={activeId} reducedMotion={reducedMotion} mobile={mobile} />
+        <ShadowSetup enabled={shadows} />
       </SceneContext.Provider>
       {effects && (
         <EffectComposer multisampling={4}>
-          <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.82} luminanceSmoothing={0.18} radius={0.72} />
-          <Vignette offset={0.28} darkness={0.62} />
+          {/* soft ambient occlusion gives the white "architectural model" look */}
+          <N8AO aoRadius={1.6} distanceFalloff={0.8} intensity={2.2} halfRes color="#5a6472" />
+          <Vignette offset={0.35} darkness={0.18} />
         </EffectComposer>
       )}
       <ReadySignal onReady={onReady} />

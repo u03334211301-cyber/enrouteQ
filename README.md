@@ -11,7 +11,7 @@ npm run build && npm start
 ```
 
 Stack: Next.js 16 (App Router) · TypeScript · Tailwind 4 · three.js via
-@react-three/fiber + drei · @react-three/postprocessing (bloom, vignette) · Framer Motion.
+@react-three/fiber + drei · @react-three/postprocessing (ambient occlusion, vignette) · Framer Motion.
 All geometry is built in code: there are no model files to download (the 3D code is about
 300 KB gzipped).
 
@@ -27,8 +27,8 @@ All geometry is built in code: there are no model files to download (the 3D code
 
 Rules:
 
-- `highlight` must be an exact substring of the headline or title. It is shown in Sky
-  blue. Use one highlighted phrase per headline at most.
+- `highlight` must be an exact substring of the headline or title. It is shown in Amber
+  Use one highlighted phrase per headline at most.
 - `bullets` must have exactly three items. `stats` takes one or two.
 - The tour and "Next place" order is `zoneOrder` at the bottom of `content/zones.ts`.
 - `extra: "gridLimit"` adds the GRID LIMIT chart (Grid connection) and
@@ -59,9 +59,10 @@ The overview orbit (distance, height, drift speed and amount) is `OVERVIEW` in
 
 ```
 components/hero/scene/
-  CityScene.tsx      Canvas, adaptive DPR, bloom, which places are in the city
+  CityScene.tsx      Canvas, adaptive DPR, shadows, AO, reflections, which places are in the city
   CameraRig.tsx      overview drift, fly-to tween, framing offset
-  Environment.tsx    sky, horizon line, sun, skyline, ground grid, roads, traffic, lights
+  Environment.tsx    sky, horizon line, sun, skyline, ground, roads, traffic, sun light
+  Details.tsx        trees, lawns, street lamps, neighbouring blocks, shadow setup
   EnergyFlows.tsx    animated energy (amber) and eQ data (sky) lines + PORTS
   ZoneShell.tsx      per-place hover/click hit box, footprint glow, label pill, materials
   zones/*.tsx        one file per place (Depot, ChargingHub, Solar, Battery, Grid, ControlCentre, Wash)
@@ -81,8 +82,17 @@ components/hero/scene/
   glow, assign the zone materials from `useZoneKit().mats` (`body`, `glow`, `edge`, …) to
   the model's meshes, or read `useZoneKit().anim.current.lvl` (0–1) in `useFrame`.
   Resize the hit box with the `hit` prop if the model is a different size.
-- **Colours:** brand colours live in `app/globals.css` (`@theme`) and
-  `components/hero/scene/palette.ts`. Keep the two in sync.
+- **Colours:** the page is in light ("white") mode. UI tokens live in `app/globals.css`
+  (`@theme`: `page`, `ink`, `body`, `meta`, `amber-ink` for small amber text that stays
+  readable on white). Every 3D surface colour, the ground surfaces under each place,
+  car paints and light levels live in `THEME` in `components/hero/scene/palette.ts`.
+  The original dark night version is in git history (commit `b9d8be5`).
+- **Realism layer** (all built in code, no downloads): filmic tone mapping, soft sun
+  shadows, ambient occlusion (N8AO), procedural reflections (drei `Environment` with
+  `Lightformer`s), asphalt roads with markings and a zebra crossing, sidewalks with curbs,
+  lawns, two-tone trees, street lamps, office blocks with window façades, cars with
+  wheels and varied paint. Trees, lamps and blocks live in `scene/Details.tsx` and
+  avoid the places automatically (`KEEP_OUT`).
 
 ## 4. Behaviour reference
 
@@ -107,8 +117,8 @@ components/hero/scene/
   same panels. Force it for QA with `?nowebgl`. Hotspot positions are `hotspot`
   (in % of a 16:9 frame) in `content/zones.ts`.
 - **Performance:** DPR adapts between 1 and 2 (1–1.5 on phones). If the frame rate keeps
-  dropping, bloom is switched off. Phones get no bloom, fewer stars, buildings and cars,
-  and no eQ data lines.
+  dropping, ambient occlusion is switched off. Phones get no shadows or ambient occlusion,
+  fewer trees, buildings and cars, and no eQ data lines.
 - **Loading:** the horizon line, logo and a shimmer show until the first frames are drawn.
 
 ## 5. To do before launch

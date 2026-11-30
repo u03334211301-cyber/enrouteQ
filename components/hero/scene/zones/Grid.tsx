@@ -8,7 +8,7 @@ import { numbers } from "@/content/numbers";
 import { ZoneShell } from "../ZoneShell";
 import { Block, useLabelTexture } from "../primitives";
 import { useZoneKit } from "../context";
-import { C } from "../palette";
+import { C, THEME, glowGain } from "../palette";
 
 // Load profile across a day: unmanaged spikes vs eQ-managed (flattened under the limit).
 const UNMANAGED = [0.9, 1.0, 1.1, 2.6, 3.4, 2.2, 1.2, 1.0, 1.4, 2.9, 3.6, 2.4, 1.3, 1.0];
@@ -59,7 +59,7 @@ function GridModel() {
   const { mats, anim } = useZoneKit();
   const cols = useRef<THREE.InstancedMesh>(null);
   const limitLine = useRef<THREE.Mesh>(null);
-  const tex = useLabelTexture(`GRID LIMIT ${numbers.grid.limit} kW`, { width: 1024, size: 64 });
+  const tex = useLabelTexture(`GRID LIMIT ${numbers.grid.limit} kW`, { width: 1024, size: 64, color: "#B2690A" });
   const labelMat = useMemo(
     () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }),
     [tex],
@@ -78,7 +78,7 @@ function GridModel() {
     const yaw = Math.atan2(1, 1); // pylons line runs along (-1,-1); arms perpendicular
     const perp = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const anchors = PYLONS.map(([x, z]) => new THREE.Vector3(x, 0, z));
-    const mat = new THREE.LineBasicMaterial({ color: C.border.clone(), transparent: true, opacity: 0.9 });
+    const mat = new THREE.LineBasicMaterial({ color: new THREE.Color(THEME.line), transparent: true, opacity: 0.9 });
     const lines: THREE.Line[] = [];
     for (const [h, w] of [
       [5.6, 1.2],
@@ -119,14 +119,14 @@ function GridModel() {
         s.set(1, h, 1);
         m.compose(v, q, s);
         inst.setMatrixAt(i, m);
-        if (h > LIMIT) col.copy(C.white).multiplyScalar(0.55 + 0.4 * lvl);
-        else col.copy(C.amber).multiplyScalar(0.7 + 1.3 * lvl);
+        if (h > LIMIT) col.set(THEME.overLimit);
+        else col.copy(C.amberDeep).multiplyScalar(glowGain(0.7 + 1.3 * lvl));
         inst.setColorAt(i, col);
       });
       inst.instanceMatrix.needsUpdate = true;
       if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     }
-    limitMat.color.copy(C.amber).multiplyScalar(1.2 + 2 * lvl);
+    limitMat.color.copy(C.amberDeep).multiplyScalar(glowGain(1.2 + 2 * lvl));
     limitMat.opacity = 0.75 + 0.25 * Math.sin(t * 3) * a;
   });
 
@@ -186,7 +186,7 @@ function GridModel() {
 
 export function Grid() {
   return (
-    <ZoneShell zone={zoneById.grid} footprint={[10, 8]} hit={[10, 4.2, 8]} labelHeight={6.6}>
+    <ZoneShell zone={zoneById.grid} surface="gravel" footprint={[10, 8]} hit={[10, 4.2, 8]} labelHeight={6.6}>
       <GridModel />
     </ZoneShell>
   );

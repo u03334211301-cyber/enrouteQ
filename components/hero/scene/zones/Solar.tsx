@@ -7,7 +7,7 @@ import { zoneById } from "@/content/zones";
 import { ZoneShell } from "../ZoneShell";
 import { Block } from "../primitives";
 import { useZoneKit } from "../context";
-import { C } from "../palette";
+import { C, THEME } from "../palette";
 
 const COLS = [-3.6, -1.8, 0, 1.8, 3.6];
 const ROWS = [-1.7, 0, 1.7];
@@ -18,9 +18,9 @@ function cellTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#16283f";
+  ctx.fillStyle = THEME.solarPanel;
   ctx.fillRect(0, 0, 128, 128);
-  ctx.strokeStyle = "#4a6a90";
+  ctx.strokeStyle = THEME.solarCell;
   ctx.lineWidth = 2;
   for (let i = 0; i <= 6; i++) {
     const p = (i / 6) * 128;
@@ -52,11 +52,11 @@ function SolarModel() {
     const map = cellTexture();
     return new THREE.MeshStandardMaterial({
       map,
-      color: new THREE.Color("#8fa6c4"),
-      metalness: 0.55,
-      roughness: 0.42,
-      emissive: C.blue,
-      emissiveIntensity: 0.15,
+      color: new THREE.Color("#FFFFFF"),
+      metalness: 0.35,
+      roughness: 0.35,
+      emissive: C.amber,
+      emissiveIntensity: 0,
     });
   }, []);
   const shineMat = useMemo(
@@ -105,14 +105,14 @@ function SolarModel() {
   useFrame(({ clock }) => {
     const { a, lvl, d } = anim.current;
     const t = clock.elapsedTime * (0.8 + 1.6 * a);
-    panelMat.emissiveIntensity = (0.12 + 0.35 * lvl) * (1 - 0.5 * d);
+    panelMat.emissiveIntensity = 0.06 * a * (1 - 0.5 * d);
     const sh = shineRef.current;
     if (!sh) return;
     positions.forEach((p, i) => {
       // diagonal sweep of light across the array = "panels shimmer"
       const w = Math.sin(t * 1.4 - p.x * 0.45 - p.z * 0.6);
       const s = Math.pow(Math.max(0, w), 10) * (0.12 + 0.9 * lvl);
-      col.copy(C.sky).multiplyScalar(s);
+      col.copy(C.white).multiplyScalar(s * 0.8);
       sh.setColorAt(i, col);
     });
     if (sh.instanceColor) sh.instanceColor.needsUpdate = true;
@@ -144,7 +144,7 @@ function SolarModel() {
 
 export function Solar() {
   return (
-    <ZoneShell zone={zoneById.solar} footprint={[11.6, 6.6]} hit={[11.6, 2.6, 6.6]}>
+    <ZoneShell zone={zoneById.solar} surface="grass" footprint={[11.6, 6.6]} hit={[11.6, 2.6, 6.6]}>
       <SolarModel />
     </ZoneShell>
   );

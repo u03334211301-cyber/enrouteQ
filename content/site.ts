@@ -1,6 +1,6 @@
 /**
  * Hero copy, links and eQ modules. Marketing can edit this file freely.
- * `highlight` must be an exact substring of the headline: it is rendered in Sky blue
+ * `highlight` must be an exact substring of the headline: it is rendered in Amber
  * (one highlighted phrase per headline only).
  */
 

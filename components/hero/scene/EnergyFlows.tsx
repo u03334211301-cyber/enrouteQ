@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import type { Line2 } from "three-stdlib";
 import type { ZoneId } from "@/content/zones";
-import { C, damp } from "./palette";
+import { C, THEME, damp, glowGain } from "./palette";
 import { useScene } from "./context";
 
 /** Where lines attach on each place (world coords). Update if you move a zone. */
@@ -19,6 +19,8 @@ const PORTS: Record<ZoneId, [number, number, number]> = {
   wash: [15.5, 2.9, -8.5],
   eq: [-5, 10.3, -12.5],
 };
+
+const DATA = new THREE.Color(THEME.dataLine);
 
 type Flow = { from: ZoneId; to: ZoneId; kind: "energy" | "data"; arc?: number };
 
@@ -82,7 +84,7 @@ function FlowLine({ flow }: { flow: Flow }) {
       : involved
         ? 0.45
         : 0.1;
-  const baseColor = energy ? C.amber : C.sky;
+  const baseColor = energy ? C.amberDeep : DATA;
   const tmp = useMemo(() => new THREE.Color(), []);
 
   useFrame((_, rawDt) => {
@@ -92,12 +94,12 @@ function FlowLine({ flow }: { flow: Flow }) {
     const dm = dashRef.current?.material;
     if (dm) {
       if (!reducedMotion) dm.dashOffset -= dt * (energy ? 1.2 + 3.5 * g : 2 + 5 * g);
-      dm.opacity = Math.min(1, g * 1.1);
-      dm.color.copy(tmp.copy(baseColor).multiplyScalar(energy ? 0.9 + 2.2 * g : 0.7 + 1.6 * g));
-      dm.linewidth = energy ? 1.4 + 1.6 * g : 1 + 0.8 * g;
+      dm.opacity = Math.min(1, energy ? 0.35 + g * 0.8 : g * 0.9);
+      dm.color.copy(tmp.copy(baseColor).multiplyScalar(energy ? glowGain(0.9 + 2.2 * g) : 1));
+      dm.linewidth = energy ? 2 + 1.8 * g : 1.2 + 0.8 * g;
     }
     const bm = baseRef.current?.material;
-    if (bm) bm.opacity = (energy ? 0.12 : 0.05) + 0.2 * g;
+    if (bm) bm.opacity = (energy ? 0.18 : 0.06) + 0.2 * g;
   });
 
   return (
@@ -105,7 +107,7 @@ function FlowLine({ flow }: { flow: Flow }) {
       <Line
         ref={baseRef}
         points={points}
-        color={energy ? C.amber : C.sky}
+        color={energy ? C.amberDeep : DATA}
         lineWidth={1}
         transparent
         opacity={0.15}

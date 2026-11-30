@@ -17,7 +17,7 @@ const UNITS = [
 
 function Container({ x, label, barsRef }: { x: number; label: string; barsRef: (m: THREE.InstancedMesh | null) => void }) {
   const { mats } = useZoneKit();
-  const tex = useLabelTexture(label, { size: 70 });
+  const tex = useLabelTexture(label, { size: 70, color: "#B2690A" });
   const labelMat = useMemo(
     () => new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }),
     [tex],
@@ -113,7 +113,7 @@ function BatteryModel() {
 
 export function Battery() {
   return (
-    <ZoneShell zone={zoneById.battery} footprint={[9.4, 5.6]} hit={[9.4, 2.2, 5.6]}>
+    <ZoneShell zone={zoneById.battery} surface="gravel" footprint={[9.4, 5.6]} hit={[9.4, 2.2, 5.6]}>
       <BatteryModel />
     </ZoneShell>
   );
