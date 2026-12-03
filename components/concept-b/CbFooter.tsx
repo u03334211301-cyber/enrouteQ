@@ -21,11 +21,11 @@ function Legal({ className }: { className: string }) {
  * the right (split by a hairline), small link columns along the bottom.
  * Phones: newsletter first, then solutions, then the links.
  */
-export function CbFooter() {
+export function CbFooter({ flush = false, credits }: { flush?: boolean; credits?: string }) {
   const { newsletter } = cbFooter;
 
   return (
-    <footer className="mt-[160px] bg-[#050505] text-white">
+    <footer className={`${flush ? "" : "mt-[160px]"} bg-[#050505] text-white`}>
       <div className="flex flex-col px-[15px] pb-5 pt-5 md:grid md:min-h-[720px] md:grid-cols-2 md:px-5">
         {/* solutions */}
         <div className="order-2 mt-20 flex flex-col md:order-1 md:mt-0 md:pr-5">
@@ -92,7 +92,11 @@ export function CbFooter() {
       </div>
 
       <p className="cb-muted-inv border-t border-white/10 px-[15px] py-4 text-[12px] leading-relaxed md:px-5">
-        {cbStockCredits.length > 0 && <>Stock photos (Unsplash License): {cbStockCredits.join(", ")}. </>}Other images © EnrouteQ AB.
+        {credits ?? (
+          <>
+            {cbStockCredits.length > 0 && <>Stock photos (Unsplash License): {cbStockCredits.join(", ")}. </>}Other images © EnrouteQ AB.
+          </>
+        )}
       </p>
     </footer>
   );
