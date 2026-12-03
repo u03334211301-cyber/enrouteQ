@@ -312,7 +312,7 @@ export const cdMenu = {
       ],
     ] as CdMenuGroup[][],
   },
-  eqoo: { label: "eqoo", href: "/eqoo" },
+  eqoo: { label: "eQoo", sub: "AI Assistant", href: "/eqoo" },
   discover: {
     label: "Discover",
     columns: [

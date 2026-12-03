@@ -19,7 +19,9 @@ const MENUS: MenuKey[] = ["solutions", "discover"];
  * The bar is fixed: it slides away when you scroll down and comes back when you scroll up.
  * Over the full-screen hero video it is transparent with white text; past the hero (or
  * with a menu open) it turns white with black text. The logo is the eQ mark only.
- * Reduced motion: no slide, no eqoo glow, panels appear without movement.
+ * eQoo (orb + "eQoo – AI Assistant") is a separate glass pill fixed at the top centre: it
+ * sits in the middle of the bar, and stays put when the bar slides away on scroll.
+ * Reduced motion: no slide, no orb breathing, panels appear without movement.
  */
 export function CdHeader() {
   const reduce = useReducedMotion() ?? false;
@@ -90,7 +92,7 @@ export function CdHeader() {
               <Logo />
               <Trigger k="solutions" open={open} setOpen={setOpen} uid={uid} />
             </div>
-            <Eqoo reduce={reduce} />
+            <span aria-hidden className="w-[230px]" />
             <div className="flex items-center justify-end gap-8">
               <Trigger k="discover" open={open} setOpen={setOpen} uid={uid} />
               <a href={cdMenu.talk.href} className="cb-link" onMouseEnter={() => setOpen(null)}>
@@ -112,7 +114,7 @@ export function CdHeader() {
           {/* phones */}
           <div className="grid h-14 grid-cols-[1fr_auto_1fr] items-center px-[15px] md:hidden">
             <Logo />
-            <Eqoo reduce={reduce} small />
+            <span aria-hidden />
             <button
               type="button"
               className="justify-self-end"
@@ -178,6 +180,9 @@ export function CdHeader() {
         )}
       </AnimatePresence>
 
+      {/* eQoo stays pinned at the top centre while the bar slides away */}
+      <Eqoo reduce={reduce} light={light} />
+
       <AnimatePresence>{sheet && <Sheet id={`${uid}-sheet`} reduce={reduce} close={() => setSheet(false)} />}</AnimatePresence>
     </>
   );
@@ -196,36 +201,47 @@ function Logo() {
 }
 
 /**
- * eqoo in the middle of the bar: the orb (public/brand/eqoo.webp, transparent, glow baked in).
- * The ring fills about 58% of the image, so the image is drawn larger than its box and the
- * glow spills past it: ring ≈ 40px on desktop, 34px on phones. It breathes slowly
- * ("slow light") and grows a little on hover. Reduced motion: still.
+ * eQoo, the AI assistant: the orb (public/brand/eqoo.webp, glow baked in) and its name in a
+ * glass pill fixed at the top centre, above the bar, so it never slides away.
+ * Over the hero video the glass is clear with white text; elsewhere it is frosted white
+ * with black text, which reads over both light and dark sections. The orb breathes slowly.
  */
-function Eqoo({ reduce, small = false }: { reduce: boolean; small?: boolean }) {
-  const img = small ? 58 : 68;
+function Eqoo({ reduce, light }: { reduce: boolean; light: boolean }) {
   return (
     <Link
       href={cdMenu.eqoo.href}
-      aria-label="eqoo"
-      className={`group relative inline-flex items-center justify-center ${small ? "h-10 w-10" : "h-11 w-11"}`}
+      aria-label={`${cdMenu.eqoo.label}, ${cdMenu.eqoo.sub}`}
+      className={`group fixed left-1/2 top-2.5 z-[60] flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border pl-1 pr-3.5 backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color,color,box-shadow] duration-300 md:top-3 md:h-10 md:gap-2.5 md:pr-4 ${
+        light
+          ? "border-white/25 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+          : "border-[#050505]/10 bg-white/70 text-[#050505] shadow-[0_8px_30px_rgba(5,5,5,0.10),inset_0_1px_0_rgba(255,255,255,0.8)]"
+      }`}
     >
-      <motion.span
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2"
-        style={{ width: img, height: img, marginLeft: -img / 2, marginTop: -img / 2 }}
-        animate={reduce ? undefined : { scale: [1, 1.05, 1], opacity: [0.92, 1, 0.92] }}
-        transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <Image
-          src="/brand/eqoo.webp"
-          alt=""
-          width={img}
-          height={img}
-          preload
-          draggable={false}
-          className="h-full w-full select-none transition-transform duration-500 ease-out group-hover:scale-110"
-        />
-      </motion.span>
+      <span className="relative h-7 w-7 shrink-0 md:h-8 md:w-8">
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[200%] w-[200%] -translate-x-1/2 -translate-y-1/2"
+          animate={reduce ? undefined : { scale: [1, 1.06, 1], opacity: [0.9, 1, 0.9] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <Image
+            src="/brand/eqoo.webp"
+            alt=""
+            width={64}
+            height={64}
+            preload
+            draggable={false}
+            className="h-full w-full select-none transition-transform duration-500 ease-out group-hover:scale-110"
+          />
+        </motion.span>
+      </span>
+      <span className="whitespace-nowrap leading-none">
+        <span className="font-medium">{cdMenu.eqoo.label}</span>
+        <span aria-hidden className={`mx-1.5 ${light ? "text-white/45" : "text-[#050505]/30"}`}>
+          –
+        </span>
+        <span className={light ? "text-white/75" : "text-[#050505]/60"}>{cdMenu.eqoo.sub}</span>
+      </span>
     </Link>
   );
 }
