@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, IBM_Plex_Mono, Inter, Newsreader, Outfit } from "next/font/google";
+import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
+import { themeInitScript } from "@/lib/theme-script";
 
-const geist = Geist({ variable: "--font-geist", subsets: ["latin"], weight: ["300", "400", "500"] });
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
-// Light editorial serif for the hero headline (variable, with optical sizes).
-const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"], axes: ["opsz"], display: "swap" });
-const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: ["600"] });
+// One font family for the whole site: Inter (variable weights 100–900, latin subset, SIL OFL).
+// Self-hosted so dev and builds don't depend on reaching Google Fonts.
+const inter = localFont({
+  src: "./fonts/InterVariable-latin.woff2",
+  variable: "--font-inter",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "enrouteQ: electric depots and battery sites, designed, built and operated",
@@ -16,18 +20,27 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F151C",
-  // lets the hero CTA respect env(safe-area-inset-*) on notched phones
-  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F7F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#14110D" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${inter.variable} ${plexMono.variable} ${outfit.variable} ${newsreader.variable} antialiased`}
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${inter.variable} antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {/* sets <html data-theme> before first paint (no flash of the wrong theme) */}
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }

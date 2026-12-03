@@ -75,7 +75,7 @@ function Drawing({ id, active }: { id: ZoneId; active: boolean }) {
           {[-52, 52].map((bx, i) => (
             <g key={bx}>
               <rect x={bx - 46} y={-50} width={92} height={40} {...common} stroke={accent} />
-              <text x={bx} y={-36} textAnchor="middle" fontSize={9} fill="#B2690A" fontFamily="monospace" letterSpacing="1">
+              <text x={bx} y={-36} textAnchor="middle" fontSize={9} fill="#B2690A" fontFamily="var(--font-inter), sans-serif" letterSpacing="1">
                 {`BESS 0${i + 1}`}
               </text>
               {Array.from({ length: 8 }, (_, k) => (

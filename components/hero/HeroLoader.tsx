@@ -13,7 +13,7 @@ export function HeroLoader() {
       className="pointer-events-none absolute inset-0 z-10 bg-page"
       aria-hidden
     >
-      <div className="absolute inset-0 bg-[radial-gradient(120%_60%_at_60%_62%,#FFF6E8_0%,#F5F7F9_60%)]" />
+      <div className="absolute inset-0 loader-bg" />
       <div className="horizon-line absolute inset-x-0 top-[62%]" />
       <div className="absolute left-1/2 top-[62%] flex -translate-x-1/2 translate-y-8 flex-col items-center gap-4 md:left-[64%]">
         <Logo className="opacity-80" />

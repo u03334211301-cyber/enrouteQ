@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="152" height="24" viewBox="0 0 152 24" role="img" aria-label="enrouteQ">
-  <!-- PLACEHOLDER: replace with the official white wordmark from the brand kit (same path). -->
-  <path d="M12 1.6 22.4 12 12 22.4 1.6 12Z" fill="none" stroke="#fff" stroke-width="1.6"/>
-  <path d="M12 7 17 12 12 17 7 12Z" fill="#fff"/>
-  <text x="31" y="18" fill="#fff" font-family="Outfit, 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="600" letter-spacing="-0.2">enrouteQ</text>
-</svg>

@@ -57,8 +57,6 @@ function makeMaterials() {
   };
 }
 
-const EDGE_IDLE = new THREE.Color(THEME.edgeIdle);
-const LINE_IDLE = new THREE.Color(THEME.line);
 
 const tmp = new THREE.Color();
 
@@ -84,6 +82,10 @@ export function ZoneShell({
 }) {
   const { activeId, hoveredId, setHovered, select, mobile } = useScene();
   const mats = useMemo(() => makeMaterials(), []);
+  const { EDGE_IDLE, LINE_IDLE } = useMemo(
+    () => ({ EDGE_IDLE: new THREE.Color(THEME.edgeIdle), LINE_IDLE: new THREE.Color(THEME.line) }),
+    [],
+  );
   const anim = useRef<ZoneAnim>({ h: 0, a: 0, d: 0, lvl: 0 });
   const kit = useMemo<ZoneKit>(() => ({ id: zone.id, anim, mats }), [zone.id, mats]);
 

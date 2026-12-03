@@ -1,0 +1,36 @@
+/* ---------- Concept B (/concept-b): reference system, light only ----------
+   One text style (16px / 1.14), #050505 ink, 60% for secondary text, square corners.
+   Inter only: body text and the large display lines (statements, headings, footer). */
+.cb {
+  background: #fff;
+  color: #050505;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.14;
+  font-weight: 450;
+  letter-spacing: -0.005em;
+}
+.cb-display {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+.cb-muted {
+  color: rgba(5, 5, 5, 0.6);
+}
+.cb-muted-inv {
+  color: rgba(255, 255, 255, 0.6);
+}
+.cb-line {
+  border-top: 1px solid rgba(5, 5, 5, 0.12);
+}
+.cb-link {
+  transition: opacity 0.2s;
+}
+.cb-link:hover {
+  opacity: 0.6;
+}
+.cb ::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+  opacity: 1;
+}

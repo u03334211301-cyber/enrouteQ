@@ -78,7 +78,9 @@ export function useLabelTexture(
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = color;
-    ctx.font = `500 ${size}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
+    // next/font registers Inter under a generated name; read it from the CSS variable
+    const inter = getComputedStyle(document.documentElement).getPropertyValue("--font-inter").trim() || "Inter";
+    ctx.font = `600 ${size}px ${inter}, ui-sans-serif, system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(text, width / 2, height / 2 + 2);

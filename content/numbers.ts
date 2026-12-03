@@ -1,37 +1,37 @@
 /**
  * Every number shown in the hero lives here.
- * They are placeholders until marketing confirms them: keep "[X]" until a real
- * value is approved, then replace the string (e.g. "1 200" or "99.5").
+ * DEMO values: realistic illustrations so the design reads properly, NOT confirmed
+ * enrouteQ figures. Marketing must confirm or replace each one before launch
+ * (search the content folder for "DEMO" to find them all).
  */
-const X = "[X]";
 
 export const numbers = {
   depot: {
-    vehiclesReady: X, // vehicles charged and ready per night
-    peakManaged: X, // kW peak kept within the connection
+    vehiclesReady: "120", // vehicles charged and ready per night · DEMO
+    peakManaged: "800", // kW peak kept within the connection · DEMO
   },
   charging: {
-    uptime: X, // % charger uptime
-    chargerPower: X, // kW per fast charger
+    uptime: "99.5", // % charger uptime · DEMO
+    chargerPower: "150", // kW per fast charger · DEMO
   },
   solar: {
-    capacity: X, // kWp installed
-    selfUse: X, // % of solar used on site
+    capacity: "450", // kWp installed · DEMO
+    selfUse: "92", // % of solar used on site · DEMO
   },
   battery: {
-    capacity: X, // MWh storage
-    peakReduction: X, // % peak reduction
+    capacity: "4.6", // MWh storage · DEMO
+    peakReduction: "35", // % peak reduction · DEMO
   },
   grid: {
-    limit: X, // kW grid connection limit (also drawn in the chart)
-    peakAvoided: X, // kW peak avoided by managed charging
+    limit: "1 200", // kW grid connection limit (also drawn in the chart) · DEMO
+    peakAvoided: "650", // kW peak avoided by managed charging · DEMO
   },
   eq: {
-    sitesRun: X, // sites operated on eQ
-    dataPoints: X, // decisions per day
+    sitesRun: "12", // sites operated on eQ · DEMO
+    dataPoints: "48 000", // decisions per day · DEMO
   },
   wash: {
-    vehiclesPerDay: X,
-    energyPerYear: X, // MWh per year
+    vehiclesPerDay: "140", // DEMO
+    energyPerYear: "310", // MWh per year · DEMO
   },
 } as const;

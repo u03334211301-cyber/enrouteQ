@@ -11,6 +11,7 @@ export const links = {
   depots: "/depots",
   batterySites: "/battery-sites",
   staffanstorp: "/references/staffanstorp",
+  tenders: "/public-tenders",
 } as const;
 
 export const hero = {

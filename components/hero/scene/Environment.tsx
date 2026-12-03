@@ -3,9 +3,108 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { Grid } from "@react-three/drei";
+import { Grid, Stars } from "@react-three/drei";
 import { C, THEME } from "./palette";
 import { ModelCar, ModelTruck } from "./zones/Vehicles";
+import { SUN_LIGHT_POSITION, SUN_POSITION } from "./SunRays";
+
+/* ---------------- Nordic sky (both themes) ---------------- */
+
+const skyVert = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = normalize((modelMatrix * vec4(position, 1.0)).xyz - cameraPosition);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+/*
+ * Gradient sky with a low sun: a broad warm sector on the sun's side, a brighter band
+ * along the horizon and a soft halo. Thin, stretched stratus clouds (value noise, no
+ * texture) catch the warm light near the sun. Tone mapped like the scene, so the fog
+ * colour (= horizon) melts into it.
+ */
+const skyFrag = /* glsl */ `
+uniform vec3 uTop;
+uniform vec3 uHorizon;
+uniform vec3 uGlow;
+uniform vec3 uBelow;
+uniform vec3 uCloud;
+uniform vec3 uCloudShade;
+uniform float uClouds;
+uniform vec3 uSun;
+varying vec3 vDir;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  return v;
+}
+
+void main() {
+  vec3 d = normalize(vDir);
+  float h = d.y + 0.02;
+  vec3 col = mix(uHorizon, uTop, pow(smoothstep(0.0, 0.6, h), 0.8));
+
+  vec3 s = normalize(uSun - cameraPosition);
+  float mu = max(dot(d, s), 0.0);
+  float sector = pow(mu, 3.0);                 // the whole sun side of the sky warms up
+  float band = exp(-max(h, 0.0) * 12.0);       // brightest low on the horizon
+  col = mix(col, uGlow, clamp(sector * (0.18 + 0.5 * band) + band * 0.06, 0.0, 1.0));
+  col += uGlow * (pow(mu, 48.0) * 0.45 + pow(mu, 600.0) * 0.6); // halo around the sun
+
+  if (uClouds > 0.0 && h > 0.0) {
+    vec2 p = d.xz / (d.y + 0.1);
+    // stretch along one axis: long Nordic stratus bands
+    p = mat2(0.86, -0.5, 0.5, 0.86) * p * vec2(0.55, 1.9);
+    float n = fbm(p * 0.8 + vec2(4.0, 11.0));
+    float cover = smoothstep(0.5, 0.78, n) * uClouds;
+    cover *= smoothstep(0.0, 0.08, h) * (1.0 - 0.5 * smoothstep(0.35, 0.9, h));
+    vec3 cc = mix(uCloudShade, uCloud, smoothstep(0.45, 0.85, n));
+    cc = mix(cc, uGlow, sector * 0.55);        // sunlit edges near the sun
+    col = mix(col, cc, cover);
+  }
+
+  col = h < 0.0 ? mix(col, uBelow, smoothstep(0.0, 0.06, -h)) : col;
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+function Sky() {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: skyVert,
+        fragmentShader: skyFrag,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: {
+          uTop: { value: new THREE.Color(THEME.sky.top) },
+          uHorizon: { value: new THREE.Color(THEME.sky.horizon) },
+          uGlow: { value: new THREE.Color(THEME.sky.glow) },
+          uBelow: { value: new THREE.Color(THEME.sky.below) },
+          uCloud: { value: new THREE.Color(THEME.sky.cloud) },
+          uCloudShade: { value: new THREE.Color(THEME.sky.cloudShade) },
+          uClouds: { value: THEME.sky.clouds },
+          uSun: { value: SUN_POSITION.clone() },
+        },
+      }),
+    [],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
+  return (
+    <mesh material={mat} renderOrder={-10}>
+      <sphereGeometry args={[260, 48, 24]} />
+    </mesh>
+  );
+}
 
 /* ---------------- Distant skyline silhouettes + window lights ---------------- */
 
@@ -77,6 +176,8 @@ function Skyline({ count }: { count: number }) {
       <instancedMesh ref={ref} args={[undefined, undefined, boxes.length]} material={mat}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
+      {/* lit windows on the distant city (dark mode only) */}
+      {THEME.mode === "dark" && <points geometry={lightsGeo} material={lightsMat} />}
     </group>
   );
 }
@@ -90,9 +191,9 @@ function Roads() {
   const { road, mark, walk, curb } = useMemo(
     () => ({
       road: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.road), roughness: 0.92 }),
-      mark: new THREE.MeshStandardMaterial({ color: new THREE.Color("#F4F4F2"), roughness: 0.7 }),
+      mark: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.mode === "dark" ? THEME.roadMark : "#F4F4F2"), roughness: 0.7 }),
       walk: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.sidewalk), roughness: 0.95 }),
-      curb: new THREE.MeshStandardMaterial({ color: new THREE.Color("#C9CCCB"), roughness: 0.9 }),
+      curb: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.curb), roughness: 0.9 }),
     }),
     [],
   );
@@ -157,7 +258,7 @@ function Traffic({ count, reducedMotion }: { count: number; reducedMotion: boole
       paints: THEME.carPaint.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0.55 })),
       wheel: new THREE.MeshStandardMaterial({ color: THEME.wheel, roughness: 0.8 }),
       cabin: new THREE.MeshStandardMaterial({ color: new THREE.Color(THEME.glass), roughness: 0.2, metalness: 0.4 }),
-      head: new THREE.MeshBasicMaterial({ color: new THREE.Color("#FFF3D6"), toneMapped: false }),
+      head: new THREE.MeshBasicMaterial({ color: new THREE.Color("#FFF3D6").multiplyScalar(THEME.mode === "dark" ? 2.4 : 1), toneMapped: false }),
       tail: new THREE.MeshBasicMaterial({ color: C.amberDeep.clone(), toneMapped: false }),
     }),
     [],
@@ -249,14 +350,14 @@ function SunLight({ shadows }: { shadows: boolean }) {
     cam.far = 160;
     cam.updateProjectionMatrix();
     l.shadow.bias = -0.0004;
-    l.shadow.normalBias = 0.03;
+    l.shadow.normalBias = 0.045; // a bit more for the low, grazing sun
     l.shadow.radius = 4;
   }, []);
   return (
     <directionalLight
       ref={ref}
-      position={[-34, 46, 30]}
-      color={"#FFF4E2"}
+      position={SUN_LIGHT_POSITION}
+      color={THEME.light.sunColor}
       intensity={THEME.light.sun}
       castShadow={shadows}
       shadow-mapSize={[2048, 2048]}
@@ -277,34 +378,50 @@ export function Environment({
     <>
       <color attach="background" args={[THEME.background]} />
       <fog attach="fog" args={[THEME.fog.color, THEME.fog.near, THEME.fog.far]} />
-      {/* The HDRI provides the visible sky (see CityScene). */}
+      {/* Nordic sky in both themes (the daylight HDRI only lights the scene). Blue hour: first stars. */}
+      <Sky />
+      {THEME.stars > 0 && (
+        <Stars
+          radius={190}
+          depth={40}
+          count={Math.round((mobile ? 600 : 1600) * THEME.stars)}
+          factor={2.5}
+          saturation={0}
+          fade
+          speed={reducedMotion ? 0 : 0.3}
+        />
+      )}
       <Skyline count={mobile ? 70 : 170} />
 
       <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>
         <circleGeometry args={[400, 64]} />
         <meshStandardMaterial color={THEME.ground} roughness={1} metalness={0} />
       </mesh>
-      <Grid
-        args={[200, 200]}
-        position={[0, 0.004, 0]}
-        cellSize={1.5}
-        cellThickness={0.5}
-        cellColor={THEME.grid.cell}
-        sectionSize={9}
-        sectionThickness={0.8}
-        sectionColor={THEME.grid.section}
-        fadeDistance={85}
-        fadeStrength={1.6}
-        infiniteGrid
-        followCamera={false}
-      />
+      {/* the grid overlay paints over the ground, so it's off in daylight where the long shadows show */}
+      {THEME.grid.show && (
+        <Grid
+          args={[200, 200]}
+          position={[0, 0.004, 0]}
+          cellSize={1.5}
+          cellThickness={0.5}
+          cellColor={THEME.grid.cell}
+          sectionSize={9}
+          sectionThickness={0.8}
+          sectionColor={THEME.grid.section}
+          fadeDistance={85}
+          fadeStrength={1.6}
+          infiniteGrid
+          followCamera={false}
+        />
+      )}
       <Roads />
       <Traffic count={mobile ? 4 : 12} reducedMotion={reducedMotion} />
 
       <ambientLight color={"#FFFFFF"} intensity={THEME.light.ambient} />
-      <hemisphereLight args={["#FFFFFF", THEME.base, THEME.light.hemi]} />
+      <hemisphereLight args={[THEME.light.hemiSky, THEME.base, THEME.light.hemi]} />
       <SunLight shadows={shadows} />
-      <directionalLight position={[40, 20, -30]} color={"#E8EEF5"} intensity={THEME.light.fill} />
+      {/* cool bounce from the open sky opposite the sun */}
+      <directionalLight position={[40, 20, -30]} color={THEME.light.fillColor} intensity={THEME.light.fill} />
     </>
   );
 }

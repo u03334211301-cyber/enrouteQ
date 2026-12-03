@@ -113,8 +113,9 @@ export const zones: Zone[] = [
     ],
     cta: { label: "Simulate your site", href: links.simulate },
     position: [4, 0, -6.5],
-    cameraPosition: [11.5, 9, 4.5],
-    cameraTarget: [4, 0.8, -6.5],
+    // high front view: panel faces visible, sunbeams come in from the top of the frame
+    cameraPosition: [13, 11.5, 7.5],
+    cameraTarget: [2.5, 2.5, -8],
     hotspot: { x: 63, y: 55 },
   },
   {

@@ -71,13 +71,14 @@ export function useModel(name: ModelName) {
 
 /* ---------- car: one template per paint colour (shared geometry) ---------- */
 
-const paintCache = new Map<number, THREE.MeshStandardMaterial>();
+const paintCache = new Map<string, THREE.MeshStandardMaterial>();
 function paintMaterial(i: number) {
-  const k = i % THEME.carPaint.length;
+  const idx = i % THEME.carPaint.length;
+  const k = `${THEME.mode}:${idx}`;
   let m = paintCache.get(k);
   if (!m) {
     m = new THREE.MeshPhysicalMaterial({
-      color: THEME.carPaint[k],
+      color: THEME.carPaint[idx],
       metalness: 0.5,
       roughness: 0.28,
       clearcoat: 1,
@@ -181,7 +182,7 @@ export function useTreeParts(): TreeParts {
         // the source's emissive map washes leaves out to white in daylight
         material.emissiveMap = null;
         material.emissive.setRGB(0, 0, 0);
-        material.color.set("#9DB585");
+        material.color.set(THEME.leafTint);
         material.needsUpdate = true;
       }
       parts.push({ geometry, material });

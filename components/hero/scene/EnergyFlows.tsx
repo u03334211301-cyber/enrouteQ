@@ -20,8 +20,6 @@ const PORTS: Record<ZoneId, [number, number, number]> = {
   eq: [-5, 10.3, -12.5],
 };
 
-const DATA = new THREE.Color(THEME.dataLine);
-
 type Flow = { from: ZoneId; to: ZoneId; kind: "energy" | "data"; arc?: number };
 
 /** Energy: grid → battery → chargers → vehicles, solar → battery. Data: eQ → every site. */
@@ -84,7 +82,7 @@ function FlowLine({ flow }: { flow: Flow }) {
       : involved
         ? 0.45
         : 0;
-  const baseColor = energy ? C.amberDeep : DATA;
+  const baseColor = useMemo(() => (energy ? C.amberDeep : new THREE.Color(THEME.dataLine)), [energy]);
   const tmp = useMemo(() => new THREE.Color(), []);
 
   useFrame((_, rawDt) => {
@@ -107,7 +105,7 @@ function FlowLine({ flow }: { flow: Flow }) {
       <Line
         ref={baseRef}
         points={points}
-        color={energy ? C.amberDeep : DATA}
+        color={baseColor}
         lineWidth={1}
         transparent
         opacity={0.15}

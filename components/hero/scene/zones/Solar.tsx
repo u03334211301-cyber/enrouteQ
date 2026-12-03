@@ -11,7 +11,7 @@ import { C, THEME } from "../palette";
 
 const COLS = [-3.6, -1.8, 0, 1.8, 3.6];
 const ROWS = [-1.7, 0, 1.7];
-const TILT = -0.42;
+const TILT = -0.3;
 const HEIGHT = 1.7;
 
 function cellTexture() {

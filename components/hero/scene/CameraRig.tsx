@@ -15,13 +15,14 @@ import { damp, easeInOutCubic } from "./palette";
  * the hero copy (overview) or next to the panel (zone open), without moving the camera.
  */
 export const OVERVIEW = {
-  target: new THREE.Vector3(-1, 1.5, -4),
-  distance: 50,
-  height: 17,
+  // centre of the whole district (grid at x≈-19 … charging at x≈17, eQ at z≈-12 … depot at z≈3)
+  target: new THREE.Vector3(-2, 0.5, -4.5),
+  distance: 66,
+  height: 23,
   /** Base angle (radians) around the Y axis, measured from +Z toward +X. */
-  angle: 0.32,
+  angle: 0.55,
   /** Drift amplitude (radians) and speed. */
-  drift: 0.2,
+  drift: 0.1,
   driftSpeed: 0.07,
 };
 
@@ -31,7 +32,7 @@ const INTRO_SECONDS = 2.4;
 /** Framing offsets as a fraction of the viewport (+x = content moves right, +y = down). */
 function framing(mobile: boolean, active: boolean) {
   if (mobile) return active ? { x: 0, y: -0.24 } : { x: 0, y: 0.19 };
-  return active ? { x: -0.17, y: 0 } : { x: 0.19, y: 0.06 };
+  return active ? { x: -0.17, y: 0 } : { x: 0.15, y: 0.07 };
 }
 
 export function CameraRig({
@@ -71,8 +72,8 @@ export function CameraRig({
 
   function overviewPose(t: number, outPos: THREE.Vector3, outTgt: THREE.Vector3) {
     const portrait = size.width / size.height < 0.9;
-    const dist = OVERVIEW.distance * (portrait ? 1.55 : mobile ? 1.15 : 1);
-    const height = OVERVIEW.height * (portrait ? 1.5 : 1);
+    const dist = OVERVIEW.distance * (portrait ? 1.95 : mobile ? 1.15 : 1);
+    const height = OVERVIEW.height * (portrait ? 1.85 : 1);
     const a =
       OVERVIEW.angle +
       (reducedMotion ? 0 : Math.sin(t * OVERVIEW.driftSpeed) * OVERVIEW.drift + parallax.current.x * 0.05);

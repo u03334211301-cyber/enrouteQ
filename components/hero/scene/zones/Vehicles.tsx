@@ -8,15 +8,23 @@ import { THEME } from "../palette";
 import { useCarModel, useModel, useTruckModel } from "../models";
 
 /* Shared vehicle materials (module level: one instance for the whole city). */
-const wheelMat = new THREE.MeshStandardMaterial({ color: THEME.wheel, roughness: 0.8 });
 const wheelGeo = new THREE.CylinderGeometry(1, 1, 1, 14).rotateZ(Math.PI / 2);
-const paints = THEME.carPaint.map(
-  (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0.55 }),
-);
+/** Rebuilt when the scene theme changes (light/dark). */
+let proc: { mode: string; wheel: THREE.MeshStandardMaterial; paints: THREE.MeshStandardMaterial[] } | null = null;
+function procMats() {
+  if (!proc || proc.mode !== THEME.mode) {
+    proc = {
+      mode: THEME.mode,
+      wheel: new THREE.MeshStandardMaterial({ color: THEME.wheel, roughness: 0.8 }),
+      paints: THEME.carPaint.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0.55 })),
+    };
+  }
+  return proc;
+}
 const headlight = new THREE.MeshBasicMaterial({ color: "#FFF6E2", toneMapped: false });
 
 function Wheel({ x, z, r, w }: { x: number; z: number; r: number; w: number }) {
-  return <mesh geometry={wheelGeo} material={wheelMat} position={[x, r, z]} scale={[w, r, r]} />;
+  return <mesh geometry={wheelGeo} material={procMats().wheel} position={[x, r, z]} scale={[w, r, r]} />;
 }
 
 /** Stylised e-bus, length along +z (front = +z). Bottom at y=0. */
@@ -62,7 +70,7 @@ const ProceduralCar = forwardRef<
         {[-0.6, 0.6].map((z) =>
           [-0.38, 0.38].map((x) => <Wheel key={`${x}${z}`} x={x} z={z} r={0.15} w={0.1} />),
         )}
-        <Block size={[0.82, 0.36, 1.8]} position={[0, 0.14, 0]} material={paints[paint % paints.length]} />
+        <Block size={[0.82, 0.36, 1.8]} position={[0, 0.14, 0]} material={procMats().paints[paint % procMats().paints.length]} />
         <Block size={[0.72, 0.3, 0.95]} position={[0, 0.5, -0.1]} material={mats.glass} />
         <Block size={[0.14, 0.05, 0.03]} position={[-0.26, 0.32, 0.91]} material={headlight} />
         <Block size={[0.14, 0.05, 0.03]} position={[0.26, 0.32, 0.91]} material={headlight} />

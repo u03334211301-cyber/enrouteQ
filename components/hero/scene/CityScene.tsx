@@ -9,8 +9,10 @@ import type { ZoneId } from "@/content/zones";
 import { SceneContext, type SceneState } from "./context";
 import { Environment } from "./Environment";
 import { EnergyFlows } from "./EnergyFlows";
+import { SunRays } from "./SunRays";
 import { CameraRig } from "./CameraRig";
 import { Details, ShadowSetup } from "./Details";
+import { Landscape } from "./Landscape";
 import { THEME } from "./palette";
 import { preloadModels } from "./models";
 
@@ -78,7 +80,7 @@ export default function CityScene(props: CitySceneProps) {
         alpha: false,
         stencil: false,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 0.95,
+        toneMappingExposure: THEME.exposure,
       }}
       style={{ touchAction: "pan-y" }}
       aria-hidden
@@ -99,26 +101,34 @@ export default function CityScene(props: CitySceneProps) {
       <SceneContext.Provider value={state}>
         <Environment mobile={mobile} reducedMotion={reducedMotion} shadows={shadows} />
         <Details mobile={mobile} />
-        {/* Real daylight: Poly Haven "Kloofendal 48d Partly Cloudy" HDRI (CC0, 1k, 1.4 MB)
-            lights the scene, gives real reflections and shows real clouds as the sky.
-            Until it has loaded, the procedural studio light below stands in. */}
-        <Suspense
-          fallback={
-            <EnvMap resolution={64} frames={1} environmentIntensity={0.55}>
-              <Lightformer form="rect" intensity={2.2} color="#FFFFFF" position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[30, 30, 1]} />
-              <Lightformer form="rect" intensity={1.2} color="#FFE9C9" position={[-14, 4, 10]} rotation-y={Math.PI / 3} scale={[16, 6, 1]} />
-            </EnvMap>
-          }
-        >
-          <EnvMap
-            files="/hdri/sky_1k.hdr"
-            background
-            backgroundIntensity={0.9}
-            environmentIntensity={0.75}
-            environmentRotation={[0, SKY_ROTATION, 0]}
-            backgroundRotation={[0, SKY_ROTATION, 0]}
-          />
-        </Suspense>
+        <Landscape mobile={mobile} reducedMotion={reducedMotion} />
+        {THEME.hdri ? (
+          /* Light: Poly Haven "Kloofendal 48d Partly Cloudy" HDRI (CC0, 1k, 1.4 MB) lights the
+             scene and gives real reflections. The visible sky is the procedural Nordic sky
+             (Environment → Sky). Until the HDRI loads, studio light. */
+          <Suspense
+            fallback={
+              <EnvMap resolution={64} frames={1} environmentIntensity={0.55}>
+                <Lightformer form="rect" intensity={2.2} color="#FFFFFF" position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[30, 30, 1]} />
+                <Lightformer form="rect" intensity={1.2} color="#FFE9C9" position={[-14, 4, 10]} rotation-y={Math.PI / 3} scale={[16, 6, 1]} />
+              </EnvMap>
+            }
+          >
+            <EnvMap
+              files="/hdri/sky_1k.hdr"
+              environmentIntensity={THEME.envIntensity}
+              environmentRotation={[0, SKY_ROTATION, 0]}
+              backgroundRotation={[0, SKY_ROTATION, 0]}
+            />
+          </Suspense>
+        ) : (
+          /* Dark: Swedish blue hour. Cool reflections, a faint warm line where the sun set. */
+          <EnvMap resolution={64} frames={1} environmentIntensity={THEME.envIntensity}>
+            <Lightformer form="rect" intensity={1} color="#3F63A3" position={[0, 14, 0]} rotation-x={Math.PI / 2} scale={[40, 40, 1]} />
+            <Lightformer form="rect" intensity={1.6} color="#F2A877" position={[-20, 3, -30]} rotation-y={Math.PI / 5} scale={[30, 3, 1]} />
+            <Lightformer form="ring" intensity={0.8} color="#9CC9FF" position={[10, 5, 20]} scale={8} />
+          </EnvMap>
+        )}
         <Grid />
         <Battery />
         <Solar />
@@ -127,14 +137,15 @@ export default function CityScene(props: CitySceneProps) {
         <ControlCentre />
         <Wash />
         <EnergyFlows showData={!mobile} />
+        <SunRays />
         <CameraRig activeId={activeId} reducedMotion={reducedMotion} mobile={mobile} />
         <ShadowSetup enabled={shadows} />
       </SceneContext.Provider>
       {effects && (
         <EffectComposer multisampling={4}>
-          {/* soft ambient occlusion gives the white "architectural model" look */}
-          <N8AO aoRadius={1.6} distanceFalloff={0.8} intensity={2.2} halfRes color="#5a6472" />
-          <Vignette offset={0.35} darkness={0.18} />
+          {/* soft ambient occlusion: "architectural model" look in light, depth at dusk */}
+          <N8AO aoRadius={1.6} distanceFalloff={0.8} intensity={THEME.ao.intensity} halfRes color={THEME.ao.color} />
+          <Vignette offset={0.35} darkness={THEME.mode === "dark" ? 0.45 : 0.18} />
         </EffectComposer>
       )}
       <ReadySignal onReady={onReady} />

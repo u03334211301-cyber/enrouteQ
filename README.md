@@ -36,8 +36,8 @@ Rules:
 - Mark eQ modules `live` or `coming` in `content/site.ts`. Live chips are lit and get a
   cyan live dot; coming ones are dimmed and marked "soon".
 
-Every zone's copy is also rendered as plain HTML in the `#explore` section under the hero
-(`app/page.tsx`), so it is indexable and reachable without the 3D scene.
+Every zone's copy is real HTML in the place panels (and in the no-WebGL fallback). The
+earlier "One connected energy district" card grid under the hero was removed on request.
 
 ## 2. Tuning camera shots
 
@@ -61,8 +61,10 @@ The overview orbit (distance, height, drift speed and amount) is `OVERVIEW` in
 components/hero/scene/
   CityScene.tsx      Canvas, adaptive DPR, shadows, AO, reflections, which places are in the city
   CameraRig.tsx      overview drift, fly-to tween, framing offset
-  Environment.tsx    sky, horizon line, sun, skyline, ground, roads, traffic, sun light
-  Details.tsx        trees, lawns, street lamps, neighbouring blocks, shadow setup
+  Environment.tsx    Nordic sky (shader), sun, skyline, ground, roads, traffic, sun light
+  Details.tsx        birch/spruce/maple trees, rocks, lawns, street lamps, apartment blocks,
+                     Falu-red houses, shadow setup
+  Landscape.tsx      lake, wind turbines on the horizon, gable-roof geometry
   EnergyFlows.tsx    animated energy (amber) and eQ data (sky) lines + PORTS
   ZoneShell.tsx      per-place hover/click hit box, footprint glow, label pill, materials
   zones/*.tsx        one file per place (Depot, ChargingHub, Solar, Battery, Grid, ControlCentre, Wash)
@@ -101,11 +103,23 @@ components/hero/scene/
 - **Realism layer** (all built in code, no downloads): filmic tone mapping, soft sun
   shadows, ambient occlusion (N8AO), procedural reflections (drei `Environment` with
   `Lightformer`s), asphalt roads with markings and a zebra crossing, sidewalks with curbs,
-  lawns, two-tone trees, street lamps, office blocks with window façades, cars with
-  wheels and varied paint. Trees, lamps and blocks live in `scene/Details.tsx` and
-  avoid the places automatically (`KEEP_OUT`).
+  lawns, birch and spruce, maples on the avenue, granite boulders, plastered apartment
+  blocks with pitched metal roofs, Falu-red wooden houses, a lake and a wind farm, cars
+  with wheels and varied paint. The set is Swedish: low ~20° sun, Nordic sky and haze,
+  blue-hour dark mode (colours in `scene/palette.ts` → `nordic`). Trees, rocks and
+  buildings live in `scene/Details.tsx` and avoid the places and the lake automatically
+  (`KEEP_OUT`, `inLake`).
 
 ## 4. Behaviour reference
+
+- **Scroll-driven tour:** the hero section is (places + 1) screens tall and the 3D stage
+  is pinned while you scroll. Each screen of scroll is one step: overview → depot →
+  charging → solar → battery → grid → eQ → wash. The camera flies to each place and its
+  panel slides in; after the last place the page continues normally. A light
+  `scroll-snap` (proximity, in `globals.css`) settles each step; it never traps scrolling.
+  Scroll position is the single source of truth: clicks, the dock, Next/Back, arrow keys,
+  the tour and `#hash` links all scroll to the right step (`CityHero.tsx`). A rail on the
+  left shows progress. Step order = `zoneOrder` in `content/zones.ts`.
 
 - **Overview:** slow drift orbit plus a slight mouse parallax. The hero text is real HTML
   on the left.
@@ -139,5 +153,5 @@ components/hero/scene/
 - Fill in `content/numbers.ts` and confirm which eQ modules are live.
 - Point the links in `content/site.ts` (`/simulate`, `/contact`, …) at the real pages.
 - The header and the sections below the hero in `app/page.tsx` stand in for the existing
-  site. Drop `<CityHero />` into the real homepage and keep the `#explore` section, or an
+  site. Drop `<CityHero />` into the real homepage; consider an
   equivalent, for SEO.
