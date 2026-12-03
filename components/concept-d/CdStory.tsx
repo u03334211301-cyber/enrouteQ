@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { cdCta, cdHero, cdLive, cdScenes, type CdScene } from "@/content/concept-d";
 import type { CbImage } from "@/content/concept-b";
@@ -11,7 +11,7 @@ import { CdGallery, CdGrow, CdSplit, CdWipes } from "./CdPinned";
 import { CdTabs } from "./CdTabs";
 import { CdHeader } from "./CdHeader";
 import { CdNight } from "./CdNight";
-import { ActiveStep, EASE, END, LIVE, TOTAL, ZOOM, Words, frame, group, item, pad, start, words } from "./kit";
+import { ActiveStep, EASE, END, LIVE, TOTAL, Words, group, item, pad, start, words } from "./kit";
 
 const STEPS = [
   ...cdScenes.map((s) => ({ id: s.id, label: s.label })),
@@ -227,67 +227,123 @@ function Live({ reduce, reached }: { reduce: boolean; reached: boolean }) {
 }
 
 /**
- * The end: text panel and a large picture that opens as it scrolls in, with the text rising
- * a little faster than the picture, and the picture drifting inside its frame (parallax). As you scroll on, the whole section recedes at half
- * speed and dims while the footer slides up over it (CdFooterParallax).
+ * The end, growing out of the photo cluster before it ("Depots. Batteries. Charging.
+ * Software. One partner."): this section overlaps that one's last screen with a clear frame.
+ * Once "One partner." is in, the bus photo appears in the middle as one more small tile,
+ * a white wash covers the cluster, and the tile grows into this section's large picture
+ * (on the right; on phones, the top). Then the text comes in. Pinned while it happens.
+ * Reduced motion: a plain section after the cluster, everything shown.
  */
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+// how far (svh) this section starts before the cluster's end: its pinned frame then lands
+// while the cluster still has a screen of pinned scroll left (the cluster is 260svh tall)
+const CTA_OVERLAP = 200;
 function Cta({ sectionRef, reduce }: { sectionRef: RefObject<HTMLElement | null>; reduce: boolean }) {
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start start"] });
-  const zoom = useTransform(scrollYProgress, [0, 1], [1 + ZOOM, 1]);
-  const clip = useTransform(scrollYProgress, frame);
-  const textY = useTransform(scrollYProgress, [0.3, 1], [80, 0], { clamp: true });
-  // 0 → 1 while the section scrolls off the top of the screen
-  const { scrollYProgress: out } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
-  const recede = useTransform(out, [0, 1], ["0%", "50%"]);
-  const shrink = useTransform(out, [0, 1], [1, 0.94]);
-  const dim = useTransform(out, [0, 0.9], [0, 0.7]);
-  // the picture drifts inside its frame, slower than the page, the whole time the section is on screen
-  const { scrollYProgress: through } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
-  const drift = useTransform(through, [0, 1], ["-8%", "8%"]);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const box = useRef({ w: 1440, h: 900 });
+  const [shown, setShown] = useState(false);
   const fixed = useMotionValue(1);
-  const open = useMotionValue("inset(0% 0% 0% 0%)");
+
+  // the frame's size, to place the tile and the picture panel in pixels
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      box.current = { w: e.contentRect.width, h: e.contentRect.height };
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // 0 → 1 over the pinned scroll (the first part rides over the cluster)
+  const { scrollYProgress: p } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
+  const grow = useTransform(p, [0.22, 0.62], [0, 1], { clamp: true });
+  const tileIn = useTransform(p, [0.17, 0.24], [0, 1], { clamp: true });
+  const wash = useTransform(p, [0.3, 0.54], [0, 1], { clamp: true });
+  const zoom = useTransform(grow, [0, 1], [1.35, 1]);
+  const clip = useTransform(grow, (g) => {
+    const { w, h } = box.current;
+    const e = easeInOut(g);
+    // from a tile in the middle (the size of the cluster's photos) ...
+    const tw = Math.min(180, Math.max(56, 0.11 * w));
+    const th = tw * 1.25;
+    const from = { l: (w - tw) / 2, t: (h - th) / 2, r: (w + tw) / 2, b: (h + th) / 2 };
+    // ... to the picture panel: right of the text on desktop, the top 58% on phones
+    const wide = w >= 768;
+    const to = wide ? { l: Math.max(320, 0.25 * w), t: 0, r: w, b: h } : { l: 0, t: 0, r: w, b: 0.58 * h };
+    const m = (k: "l" | "t" | "r" | "b") => from[k] + (to[k] - from[k]) * e;
+    return `inset(${m("t")}px ${w - m("r")}px ${h - m("b")}px ${m("l")}px)`;
+  });
+  useMotionValueEvent(p, "change", (v) => setShown(v > 0.6));
+
+  const text = (
+    <motion.div
+      initial={start(reduce)}
+      animate={reduce || shown ? "show" : "hidden"}
+      variants={group}
+      className="order-2 flex min-h-0 flex-col justify-between px-[15px] pb-5 pt-4 md:order-1 md:px-5 md:pb-10 md:pt-5"
+    >
+      <div>
+        <motion.p variants={item} className="tabular-nums">
+          {pad(END)} / {pad(TOTAL)} · {cdCta.label}
+        </motion.p>
+        <motion.p variants={item} className="cb-muted mt-1">
+          ↳ {cdCta.lead}
+        </motion.p>
+      </div>
+      <div>
+        <motion.h2 id="cd-talk" variants={words} className="cb-display text-[30px] leading-[1] md:text-[clamp(36px,3.2vw,52px)]">
+          <Words text={cdCta.title} />
+        </motion.h2>
+        <motion.p variants={item} className="cb-muted mt-3 md:mt-5">
+          {cdCta.sub}
+        </motion.p>
+        <motion.a variants={item} href={cdCta.link.href} className="mt-5 inline-block bg-[#050505] px-5 py-3 text-white transition-opacity hover:opacity-80 md:mt-8">
+          {cdCta.link.label} →
+        </motion.a>
+      </div>
+    </motion.div>
+  );
+
+  if (reduce) {
+    return (
+      <section ref={sectionRef} id={cdCta.id} data-step={END} aria-labelledby="cd-talk" className="relative h-svh overflow-hidden border-t border-[#050505]/12 bg-white">
+        <div className="grid h-full grid-rows-[58svh_1fr] md:grid-cols-[minmax(320px,25%)_1fr] md:grid-rows-1">
+          {text}
+          <div className="relative order-1 overflow-hidden bg-[#050505] md:order-2">
+            <SceneMedia media={cdCta.media} scale={fixed} />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section ref={sectionRef} id={cdCta.id} data-step={END} aria-labelledby="cd-talk" className="relative h-svh overflow-hidden border-t border-[#050505]/12 bg-white">
-      <motion.div
-        className="grid h-full origin-top grid-rows-[58svh_1fr] md:grid-cols-[minmax(320px,25%)_1fr] md:grid-rows-1"
-        style={reduce ? undefined : { y: recede, scale: shrink }}
-      >
-        <motion.div
-          initial={start(reduce)}
-          whileInView="show"
-          viewport={{ once: true, amount: 0.5 }}
-          variants={group}
-          className="order-2 flex min-h-0 flex-col justify-between px-[15px] pb-5 pt-4 md:order-1 md:px-5 md:pb-10 md:pt-5"
-          style={reduce ? undefined : { y: textY }}
-        >
-          <div>
-            <motion.p variants={item} className="tabular-nums">
-              {pad(END)} / {pad(TOTAL)} · {cdCta.label}
-            </motion.p>
-            <motion.p variants={item} className="cb-muted mt-1">
-              ↳ {cdCta.lead}
-            </motion.p>
-          </div>
-          <div>
-            <motion.h2 id="cd-talk" variants={words} className="cb-display text-[30px] leading-[1] md:text-[clamp(36px,3.2vw,52px)]">
-              <Words text={cdCta.title} />
-            </motion.h2>
-            <motion.p variants={item} className="cb-muted mt-3 md:mt-5">
-              {cdCta.sub}
-            </motion.p>
-            <motion.a variants={item} href={cdCta.link.href} className="mt-5 inline-block bg-[#050505] px-5 py-3 text-white transition-opacity hover:opacity-80 md:mt-8">
-              {cdCta.link.label} →
-            </motion.a>
+    <section
+      ref={sectionRef}
+      id={cdCta.id}
+      aria-labelledby="cd-talk"
+      className="relative z-20 h-[250svh]"
+      style={{ marginTop: `-${CTA_OVERLAP}svh` }}
+    >
+      {/* the step rail switches to 08 when the tile starts to grow, not when this section's
+          clear top edge first passes over the cluster */}
+      <span aria-hidden data-step={END} className="pointer-events-none absolute left-0 top-[80svh] h-px w-px" />
+      <div ref={frameRef} className="sticky top-0 h-svh overflow-hidden">
+        {/* the white wash that covers the cluster as the picture grows */}
+        <motion.div aria-hidden className="absolute inset-0 bg-white" style={{ opacity: wash }} />
+        <div className="relative grid h-full grid-rows-[58svh_1fr] md:grid-cols-[minmax(320px,25%)_1fr] md:grid-rows-1">
+          {text}
+          {/* the picture's slot: the picture itself sits in the growing window below */}
+          <div aria-hidden className="order-1 md:order-2" />
+        </div>
+        {/* the picture, cut to a growing window: a tile in the middle → the picture panel */}
+        <motion.div className="pointer-events-none absolute inset-0" style={{ clipPath: clip, opacity: tileIn }}>
+          <div className="absolute inset-x-0 top-0 h-[58svh] overflow-hidden bg-[#050505] md:inset-y-0 md:left-[max(320px,25%)] md:h-auto">
+            <SceneMedia media={cdCta.media} scale={zoom} />
           </div>
         </motion.div>
-        <motion.div className="relative order-1 overflow-hidden bg-[#050505] md:order-2" style={{ clipPath: reduce ? open : clip }}>
-          <motion.div className="absolute inset-x-0 -inset-y-[12%]" style={reduce ? undefined : { y: drift }}>
-            <SceneMedia media={cdCta.media} scale={reduce ? fixed : zoom} />
-          </motion.div>
-        </motion.div>
-      </motion.div>
-      {/* darkens towards the footer's black as the section recedes */}
-      {!reduce && <motion.div aria-hidden className="pointer-events-none absolute inset-0 bg-[#050505]" style={{ opacity: dim }} />}
+      </div>
     </section>
   );
 }
