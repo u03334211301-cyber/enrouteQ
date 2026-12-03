@@ -21,20 +21,24 @@ import { photos } from "./photos";
 import { visuals } from "./visuals";
 import { cbConstellation, cbCta, cbHero, cbLive, cbSolutions, type CbImage } from "./concept-b";
 import gridPoster from "@/public/media/video/grid-poster.jpg";
-import solarPoster from "@/public/media/video/solar-poster.jpg";
+import solarPoster from "@/public/media/video/solar-depot-poster.jpg";
 import chargingPoster from "@/public/media/video/charging-poster.jpg";
 import heroPoster from "@/public/media/video/intro-poster.jpg";
 import eqDashboard from "@/public/media/eq/dashboard.webp";
 
-/* Pexels clips (pexels.com/video/<slug>-<id>): 4081745 by K, 9790033 and 9790002 by Kindel Media. */
+/* Pexels clips (pexels.com/video/<slug>-<id>): 4081745 by K, 9790002 by Kindel Media. */
 const clips = {
   grid: {
     video: "/media/video/grid.mp4",
     image: { src: gridPoster, alt: "Power lines crossing a forest at dusk", author: "K" } as CbImage,
   },
+  /* Our own film (8 s, 1080p, converted from HEVC to H.264 so every browser plays it): a bus
+   * depot at night, rows of electric buses parked under solar canopies with chargers
+   * overhead. No author: it is our footage, not stock. The poster is its first frame.
+   * TODO(brand): bus maker badges are visible on the fronts; check we may show them. */
   solar: {
-    video: "/media/video/solar.mp4",
-    image: { src: solarPoster, alt: "A solar carport with chargers underneath", author: "Kindel Media" } as CbImage,
+    video: "/media/video/solar-depot.mp4",
+    image: { src: solarPoster, alt: "Electric buses parked at night under solar canopies with chargers overhead" } as CbImage,
   },
   /* Our own intro film (enrouteQ-Intro-1080p.mp4, 23 s, no audio): an aerial view of the site,
    * a 180 kW charger, buses charging and being washed, then coaches at night. It fades up from
