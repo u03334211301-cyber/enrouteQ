@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useScroll, useTransform, type MotionValue } from "framer-motion";
 import type { CdScene } from "@/content/concept-d";
 import { useMediaQuery } from "@/lib/hooks";
 import { useSceneProgress } from "@/components/concept-b/useSceneProgress";
@@ -256,9 +256,11 @@ export function CdGallery({ scene, n }: { scene: Of<"gallery">; n: number }) {
 }
 
 /* ======================================================================================
- * Wipes (eQ): a dark intro, then each figure wipes up over the last at full screen and
- * counts up with your scroll. A counter (01 / 04) shows where you are.
- * Reduced motion: the slides are stacked as plain full-screen blocks.
+ * Wipes (eQ): a dark intro with the text on the left and our eQ dashboard on the right
+ * (phones: below), which tilts up into place as the section scrolls in. Then each figure
+ * wipes up over the last at full screen and counts up with your scroll. A counter
+ * (01 / 04) shows where you are.
+ * Reduced motion: the dashboard sits still; the slides are stacked as plain full-screen blocks.
  * ==================================================================================== */
 const windowFor = (i: number) => {
   const a = 0.14 + (i - 1) * 0.27;
@@ -276,29 +278,55 @@ export function CdWipes({ scene, n }: { scene: Of<"wipes">; n: number }) {
     return `${pad(k)} / ${pad(slides)}`;
   });
 
+  // the dashboard tilts up into place while the section scrolls in
+  const { scrollYProgress: enter } = useScroll({ target: ref, offset: ["start end", "start start"] });
+  const tilt = useTransform(enter, [0.2, 1], [16, 0], { clamp: true });
+  const lift = useTransform(enter, [0.2, 1], [90, 0], { clamp: true });
+  const grow = useTransform(enter, [0.2, 1], [0.9, 1], { clamp: true });
+
   const intro = (
     <>
-      <Image src={scene.image.src} alt={scene.image.alt} fill sizes="100vw" placeholder="blur" className="object-cover" style={{ objectPosition: scene.image.position }} />
-      <div aria-hidden className="absolute inset-0 bg-black/60" />
+      {/* a soft teal glow rising behind the dashboard, in the dashboard's own colours */}
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_68%_105%,rgba(56,178,206,0.22),transparent_70%)]" />
       <motion.div
         initial={start(reduce)}
         animate={reached ? "show" : "hidden"}
         variants={group}
-        className="relative flex h-full flex-col justify-between px-[15px] pb-[30px] pt-5 text-white md:px-5 md:pb-10 md:pr-[180px]"
+        className="relative flex h-full flex-col gap-8 px-[15px] pb-[30px] pt-5 text-white md:grid md:grid-cols-12 md:gap-5 md:px-5 md:pb-10 md:pr-[180px]"
       >
-        <StepHead n={n} label={scene.label} lead={scene.lead} dark />
-        <div className="md:grid md:grid-cols-12 md:gap-5">
-          <motion.h2 id={`cd-${scene.id}`} variants={words} className="cb-display text-[44px] leading-[0.98] md:col-span-7 md:text-[clamp(56px,7vw,120px)] md:leading-[0.92]">
-            <Words text={scene.title} />
-          </motion.h2>
-          <motion.div variants={item} className="mt-5 md:col-span-4 md:col-start-9 md:mt-0 md:self-end">
-            <p className="text-white/80">{scene.body}</p>
+        <div className="flex flex-col justify-between gap-6 md:col-span-4">
+          <StepHead n={n} label={scene.label} lead={scene.lead} dark />
+          <div>
+            <motion.h2 id={`cd-${scene.id}`} variants={words} className={H2}>
+              <Words text={scene.title} />
+            </motion.h2>
+            <motion.p variants={item} className="mt-3 max-w-[420px] text-white/80 md:mt-5">
+              {scene.body}
+            </motion.p>
             {scene.link && (
-              <a href={scene.link.href} className="cb-link mt-5 inline-block">
+              <motion.a variants={item} href={scene.link.href} className="cb-link mt-5 inline-block">
                 {scene.link.label} →
-              </a>
+              </motion.a>
             )}
-            <p className="cb-muted-inv mt-8 hidden md:block">Scroll for the numbers ↓</p>
+            <motion.p variants={item} className="cb-muted-inv mt-8 hidden md:block">
+              Scroll for the numbers ↓
+            </motion.p>
+          </div>
+        </div>
+
+        <div className="flex min-h-0 flex-1 items-center md:col-span-8 md:[perspective:1600px]">
+          <motion.div
+            className="relative w-full origin-bottom"
+            style={reduce ? undefined : { rotateX: tilt, y: lift, scale: grow }}
+          >
+            <div aria-hidden className="absolute -inset-[6%] -z-10 rounded-[40px] bg-[#38b2ce]/10 blur-3xl" />
+            <Image
+              src={scene.image.src}
+              alt={scene.image.alt}
+              sizes="(min-width: 768px) 60vw, 100vw"
+              placeholder="blur"
+              className="h-auto w-full [filter:drop-shadow(0_0_0.75px_rgba(255,255,255,0.4))_drop-shadow(0_30px_60px_rgba(0,0,0,0.6))]"
+            />
           </motion.div>
         </div>
       </motion.div>

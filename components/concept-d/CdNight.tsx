@@ -71,7 +71,7 @@ export function CdNight({ scene, n }: { scene: Night; n: number }) {
               <motion.h2 id={`cd-${scene.id}`} variants={words} className={`${H2} mt-6 md:mt-10`}>
                 <Words text={scene.title} />
               </motion.h2>
-              <motion.p variants={item} className="cb-muted-inv mt-3 max-w-[520px] md:mt-5">
+              <motion.p variants={item} className="cb-muted-inv mt-3 max-w-[520px] md:mt-5 md:max-w-[680px]">
                 {scene.body}
               </motion.p>
             </div>

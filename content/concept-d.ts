@@ -24,6 +24,7 @@ import gridPoster from "@/public/media/video/grid-poster.jpg";
 import solarPoster from "@/public/media/video/solar-poster.jpg";
 import chargingPoster from "@/public/media/video/charging-poster.jpg";
 import heroPoster from "@/public/media/video/intro-poster.jpg";
+import eqDashboard from "@/public/media/eq/dashboard.webp";
 
 /* Pexels clips (pexels.com/video/<slug>-<id>): 4081745 by K, 9790033 and 9790002 by Kindel Media. */
 const clips = {
@@ -190,7 +191,12 @@ export const cdScenes: CdScene[] = [
     title: "eQ connects every part.",
     body: body("eQ software"),
     link: { label: "About eQ", href: "/eq" },
-    image: photos.stepOperate as CbImage,
+    // our own product: the eQ Multi dashboard, morning briefing (screenshot, rounded corners are transparent)
+    // TODO(brand): the screenshot names a customer ("Keolis export") and PayloadCMS; check both may be shown.
+    image: {
+      src: eqDashboard,
+      alt: "The eQ Multi dashboard: a morning briefing with four things that need attention today, key figures, and the health of all 13 eQ products",
+    } as CbImage,
     stats: proofStrip.stats.map((s, i) => ({ value: s.value, unit: "unit" in s ? s.unit : undefined, label: s.label, image: statImages[i] })), // DEMO
   },
 ];
