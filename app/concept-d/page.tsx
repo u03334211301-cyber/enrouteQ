@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CbFooter } from "@/components/concept-b/CbFooter";
 import { CdStory } from "@/components/concept-d/CdStory";
+import { CdFooterParallax } from "@/components/concept-d/CdFooterParallax";
 import { cdCredits } from "@/content/concept-d";
 import "../concept-b/concept-b.css";
 
@@ -21,7 +22,9 @@ export default function ConceptD() {
       <main>
         <CdStory />
       </main>
-      <CbFooter flush credits={cdCredits} />
+      <CdFooterParallax>
+        <CbFooter flush credits={cdCredits} />
+      </CdFooterParallax>
     </div>
   );
 }

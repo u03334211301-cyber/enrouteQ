@@ -256,22 +256,39 @@ function Live({ reduce, reached }: { reduce: boolean; reached: boolean }) {
   );
 }
 
-/** The end: text panel and a large picture that opens as it scrolls in. */
+/**
+ * The end: text panel and a large picture that opens as it scrolls in, with the text rising
+ * a little faster than the picture, and the picture drifting inside its frame (parallax). As you scroll on, the whole section recedes at half
+ * speed and dims while the footer slides up over it (CdFooterParallax).
+ */
 function Cta({ sectionRef, reduce }: { sectionRef: RefObject<HTMLElement | null>; reduce: boolean }) {
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start start"] });
   const zoom = useTransform(scrollYProgress, [0, 1], [1 + ZOOM, 1]);
   const clip = useTransform(scrollYProgress, frame);
+  const textY = useTransform(scrollYProgress, [0.3, 1], [80, 0], { clamp: true });
+  // 0 → 1 while the section scrolls off the top of the screen
+  const { scrollYProgress: out } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
+  const recede = useTransform(out, [0, 1], ["0%", "50%"]);
+  const shrink = useTransform(out, [0, 1], [1, 0.94]);
+  const dim = useTransform(out, [0, 0.9], [0, 0.7]);
+  // the picture drifts inside its frame, slower than the page, the whole time the section is on screen
+  const { scrollYProgress: through } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
+  const drift = useTransform(through, [0, 1], ["-8%", "8%"]);
   const fixed = useMotionValue(1);
   const open = useMotionValue("inset(0% 0% 0% 0%)");
   return (
     <section ref={sectionRef} id={cdCta.id} data-step={END} aria-labelledby="cd-talk" className="relative h-svh overflow-hidden border-t border-[#050505]/12 bg-white">
-      <div className="grid h-full grid-rows-[58svh_1fr] md:grid-cols-[minmax(320px,25%)_1fr] md:grid-rows-1">
+      <motion.div
+        className="grid h-full origin-top grid-rows-[58svh_1fr] md:grid-cols-[minmax(320px,25%)_1fr] md:grid-rows-1"
+        style={reduce ? undefined : { y: recede, scale: shrink }}
+      >
         <motion.div
           initial={start(reduce)}
           whileInView="show"
           viewport={{ once: true, amount: 0.5 }}
           variants={group}
           className="order-2 flex min-h-0 flex-col justify-between px-[15px] pb-5 pt-4 md:order-1 md:px-5 md:pb-10 md:pt-5"
+          style={reduce ? undefined : { y: textY }}
         >
           <div>
             <motion.p variants={item} className="tabular-nums">
@@ -294,9 +311,13 @@ function Cta({ sectionRef, reduce }: { sectionRef: RefObject<HTMLElement | null>
           </div>
         </motion.div>
         <motion.div className="relative order-1 overflow-hidden bg-[#050505] md:order-2" style={{ clipPath: reduce ? open : clip }}>
-          <SceneMedia media={cdCta.media} scale={reduce ? fixed : zoom} />
+          <motion.div className="absolute inset-x-0 -inset-y-[12%]" style={reduce ? undefined : { y: drift }}>
+            <SceneMedia media={cdCta.media} scale={reduce ? fixed : zoom} />
+          </motion.div>
         </motion.div>
-      </div>
+      </motion.div>
+      {/* darkens towards the footer's black as the section recedes */}
+      {!reduce && <motion.div aria-hidden className="pointer-events-none absolute inset-0 bg-[#050505]" style={{ opacity: dim }} />}
     </section>
   );
 }
