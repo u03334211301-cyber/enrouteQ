@@ -7,7 +7,7 @@ import type { CdScene } from "@/content/concept-d";
 import { useMediaQuery } from "@/lib/hooks";
 import { useSceneProgress } from "@/components/concept-b/useSceneProgress";
 import { SceneMedia } from "./CdMedia";
-import { H2, StepHead, Words, ZOOM, clamp01, easeOut, frame, group, item, pad, rise, start, useActiveStep, useReached, words } from "./kit";
+import { H2, StepHead, Words, ZOOM, clamp01, easeOut, frame, group, item, pad, start, useActiveStep, useReached, words } from "./kit";
 
 type Of<K extends CdScene["kind"]> = Extract<CdScene, { kind: K }>;
 
@@ -39,14 +39,6 @@ export function CdSplit({ scene, n }: { scene: Of<"split"> | Of<"charge">; n: nu
             className={`order-2 flex min-h-0 flex-col justify-between px-[15px] pb-5 pt-4 md:px-5 md:pb-10 md:pt-5 ${charge ? "md:order-2 md:pr-[180px]" : "md:order-1"}`}
           >
             <StepHead n={n} label={scene.label} lead={scene.lead} />
-
-            {!charge && (
-              <span aria-hidden className="cb-display hidden overflow-hidden text-[clamp(96px,10vw,168px)] leading-[0.85] md:block">
-                <motion.span variants={rise} className="inline-block">
-                  {pad(n)}
-                </motion.span>
-              </span>
-            )}
 
             {charge && <Meter p={p} label={scene.meter} />}
 
