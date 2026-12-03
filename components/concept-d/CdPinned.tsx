@@ -7,6 +7,7 @@ import type { CdScene } from "@/content/concept-d";
 import { useMediaQuery } from "@/lib/hooks";
 import { useSceneProgress } from "@/components/concept-b/useSceneProgress";
 import { SceneMedia } from "./CdMedia";
+import { HudBackdrop, HudFrame } from "./CdHud";
 import { H2, StepHead, Words, ZOOM, clamp01, easeOut, frame, group, item, pad, start, useActiveStep, useReached, words } from "./kit";
 
 type Of<K extends CdScene["kind"]> = Extract<CdScene, { kind: K }>;
@@ -283,11 +284,16 @@ export function CdWipes({ scene, n }: { scene: Of<"wipes">; n: number }) {
   const tilt = useTransform(enter, [0.2, 1], [16, 0], { clamp: true });
   const lift = useTransform(enter, [0.2, 1], [90, 0], { clamp: true });
   const grow = useTransform(enter, [0.2, 1], [0.9, 1], { clamp: true });
+  const hudIn = useTransform(enter, [0.5, 1], [0, 1], { clamp: true });
 
   const intro = (
     <>
-      {/* a soft teal glow rising behind the dashboard, in the dashboard's own colours */}
+      {/* a soft teal glow rising behind the dashboard, in the dashboard's own colours, and a
+          dim heads-up-display backdrop (grid, floor, scan line) that fades in with it */}
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_68%_105%,rgba(56,178,206,0.22),transparent_70%)]" />
+      <motion.div aria-hidden className="absolute inset-0" style={reduce ? undefined : { opacity: hudIn }}>
+        <HudBackdrop />
+      </motion.div>
       <motion.div
         initial={start(reduce)}
         animate={reached ? "show" : "hidden"}
@@ -319,14 +325,15 @@ export function CdWipes({ scene, n }: { scene: Of<"wipes">; n: number }) {
             className="relative w-full origin-bottom"
             style={reduce ? undefined : { rotateX: tilt, y: lift, scale: grow }}
           >
-            <div aria-hidden className="absolute -inset-[6%] -z-10 rounded-[40px] bg-[#38b2ce]/10 blur-3xl" />
-            <Image
-              src={scene.image.src}
-              alt={scene.image.alt}
-              sizes="(min-width: 768px) 60vw, 100vw"
-              placeholder="blur"
-              className="h-auto w-full [filter:drop-shadow(0_0_0.75px_rgba(255,255,255,0.4))_drop-shadow(0_30px_60px_rgba(0,0,0,0.6))]"
-            />
+            <HudFrame>
+              <Image
+                src={scene.image.src}
+                alt={scene.image.alt}
+                sizes="(min-width: 768px) 60vw, 100vw"
+                placeholder="blur"
+                className="h-auto w-full [filter:drop-shadow(0_0_0.75px_rgba(255,255,255,0.4))_drop-shadow(0_30px_60px_rgba(0,0,0,0.6))]"
+              />
+            </HudFrame>
           </motion.div>
         </div>
       </motion.div>
