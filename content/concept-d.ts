@@ -201,8 +201,6 @@ export const cdScenes: CdScene[] = [
   },
 ];
 
-/** The moving band of step names between the opening and the first step. */
-export const cdTicker = cdScenes.map((s) => s.label);
 
 /** After the steps: a large-photo gallery of our own operation. */
 export const cdLive = {

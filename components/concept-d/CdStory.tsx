@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, type RefObject } from "react";
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
-import { cdCta, cdHero, cdLive, cdScenes, cdTicker, type CdScene } from "@/content/concept-d";
+import { cdCta, cdHero, cdLive, cdScenes, type CdScene } from "@/content/concept-d";
 import type { CbImage } from "@/content/concept-b";
 import { CbConstellation } from "@/components/concept-b/CbConstellation";
 import { SceneMedia } from "./CdMedia";
@@ -55,7 +55,6 @@ export function CdStory() {
       <Rail active={active} />
       <div ref={rootRef}>
         <Opening reduce={reduce} />
-        <Ticker reduce={reduce} />
         {cdScenes.map((s, i) => (
           <Step key={s.id} scene={s} n={i + 1} />
         ))}
@@ -160,35 +159,6 @@ function Opening({ reduce }: { reduce: boolean }) {
           </a>
         </motion.div>
       </motion.div>
-    </section>
-  );
-}
-
-/** Two bands of step names that slide in opposite directions as you scroll past. */
-function Ticker({ reduce }: { reduce: boolean }) {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const left = useTransform(scrollYProgress, [0, 1], ["0%", "-35%"]);
-  const right = useTransform(scrollYProgress, [0, 1], ["-35%", "0%"]);
-  const line = [...cdTicker, ...cdTicker].map((l, i) => `${pad((i % cdTicker.length) + 1)} ${l}`).join("  →  ");
-
-  if (reduce) {
-    return (
-      <section aria-label="The steps" className="border-t border-[#050505]/12 bg-white px-[15px] py-10 md:px-5">
-        <p className="cb-display text-[32px] leading-[1.1] md:text-[56px]">{cdTicker.join(" → ")}</p>
-      </section>
-    );
-  }
-
-  return (
-    <section ref={ref} aria-label="The steps" className="overflow-hidden border-t border-[#050505]/12 bg-white py-8 md:py-14">
-      <p className="sr-only">{cdTicker.join(", ")}</p>
-      <div aria-hidden className="cb-display whitespace-nowrap text-[56px] leading-[1] md:text-[clamp(80px,9vw,152px)]">
-        <motion.div style={{ x: left }}>{line}</motion.div>
-        <motion.div style={{ x: right }} className="cb-muted mt-1 md:mt-2">
-          {line}
-        </motion.div>
-      </div>
     </section>
   );
 }
