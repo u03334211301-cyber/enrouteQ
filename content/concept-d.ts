@@ -23,7 +23,7 @@ import { cbConstellation, cbCta, cbHero, cbLive, cbSolutions, type CbImage } fro
 import gridPoster from "@/public/media/video/grid-poster.jpg";
 import solarPoster from "@/public/media/video/solar-poster.jpg";
 import chargingPoster from "@/public/media/video/charging-poster.jpg";
-import heroPoster from "@/public/media/video/hero-poster.jpg";
+import heroPoster from "@/public/media/video/intro-poster.jpg";
 
 /* Pexels clips (pexels.com/video/<slug>-<id>): 4081745 by K, 9790033 and 9790002 by Kindel Media. */
 const clips = {
@@ -35,11 +35,14 @@ const clips = {
     video: "/media/video/solar.mp4",
     image: { src: solarPoster, alt: "A solar carport with chargers underneath", author: "Kindel Media" } as CbImage,
   },
-  /* pexels.com/video/aerial-shot-of-bus-terminal-5466903 by Braeson Holland, trimmed to 10 s.
-   * TODO(brand): the buses carry a real transit operator's livery and logo; replace with our own footage. */
+  /* Our own intro film (enrouteQ-Intro-1080p.mp4, 23 s, no audio): an aerial view of the site,
+   * a 180 kW charger, buses charging and being washed, then coaches at night. It fades up from
+   * black, so the poster is the aerial frame at 0.6 s. No author: it is our footage, not stock.
+   * TODO(brand): some shots show vehicle and supplier markings (bus maker badges, a
+   * destination-sign maker's name, a Sungrow inverter); check we have the rights to show them. */
   hero: {
-    video: "/media/video/hero.mp4",
-    image: { src: heroPoster, alt: "Aerial view of buses parked at a terminal beside a station", author: "Braeson Holland" } as CbImage,
+    video: "/media/video/intro.mp4",
+    image: { src: heroPoster, alt: "Aerial view of a depot and industrial area on the edge of town" } as CbImage,
   },
   charging: {
     video: "/media/video/charging.mp4",

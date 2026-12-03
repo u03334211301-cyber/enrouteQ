@@ -149,7 +149,7 @@ function Opening({ reduce }: { reduce: boolean }) {
             {cdHero.live}
             <span aria-hidden className="ml-1.5 inline-block h-1.5 w-1.5 translate-y-[-2px] rounded-full bg-signal" />
           </motion.p>
-          <motion.h1 variants={words} className="cb-display mt-3 text-[44px] leading-[0.95] md:text-[clamp(56px,6.4vw,112px)] md:leading-[0.92]">
+          <motion.h1 variants={words} className="cb-display mt-3 text-balance text-[36px] leading-[1] md:text-[clamp(44px,4.6vw,80px)] md:leading-[0.95]">
             <Words text={cdHero.title} />
           </motion.h1>
         </div>

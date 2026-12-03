@@ -13,12 +13,13 @@ const MENUS: MenuKey[] = ["solutions", "discover"];
 /**
  * Concept D header, after the navigation spec: three items with eqoo in the middle.
  * Desktop: enrouteQ and Solutions on the left, eqoo in the centre, Discover, Talk to us and
- * the Simulate button on the right. Solutions and Discover open a full-width panel under
- * the bar (on hover or click; Escape or leaving the header closes it).
+ * the Simulate button on the right. Solutions and Discover open a floating frosted-glass card
+ * under the bar (on hover or click; Escape or leaving the header closes it); switching between
+ * them resizes the card smoothly, and the page behind is dimmed and softly blurred.
  * Phones: the eQ mark, eqoo, Menu; the menu is a full-screen sheet with the two groups folding open.
  * The bar is fixed: it slides away when you scroll down and comes back when you scroll up.
  * Over the full-screen hero video it is transparent with white text; past the hero (or
- * with a menu open) it turns white with black text. The logo is the eQ mark only.
+ * with the phone menu open) it turns white with black text. The logo is the eQ mark only.
  * eQoo (orb + "eQoo – AI Assistant") is a separate glass pill fixed at the top centre: it
  * sits in the middle of the bar, and stays put when the bar slides away on scroll.
  * Reduced motion: no slide, no orb breathing, panels appear without movement.
@@ -66,8 +67,8 @@ export function CdHeader() {
     };
   }, [sheet]);
 
-  const light = overHero && !open && !sheet; // transparent bar, white text
-  const line = !light && (scrolled || open || sheet);
+  const light = overHero && !sheet; // transparent bar, white text (the desktop card floats below it)
+  const line = !light && (scrolled || sheet);
 
   return (
     <>
@@ -90,11 +91,11 @@ export function CdHeader() {
           <nav aria-label="Main" className="hidden h-16 grid-cols-[1fr_auto_1fr] items-center px-5 md:grid">
             <div className="flex items-center gap-10">
               <Logo />
-              <Trigger k="solutions" open={open} setOpen={setOpen} uid={uid} />
+              <Trigger k="solutions" open={open} setOpen={setOpen} uid={uid} light={light} />
             </div>
             <span aria-hidden className="w-[230px]" />
             <div className="flex items-center justify-end gap-8">
-              <Trigger k="discover" open={open} setOpen={setOpen} uid={uid} />
+              <Trigger k="discover" open={open} setOpen={setOpen} uid={uid} light={light} />
               <a href={cdMenu.talk.href} className="cb-link" onMouseEnter={() => setOpen(null)}>
                 {cdMenu.talk.label}
               </a>
@@ -127,38 +128,47 @@ export function CdHeader() {
           </div>
         </div>
 
-        {/* desktop panel */}
+        {/* desktop menu: a floating glass card under the bar. The top padding is part of the
+            wrapper, so the pointer can cross the gap without leaving the header. */}
         <AnimatePresence>
           {open && (
             <motion.div
               key="panel"
-              className="absolute inset-x-0 top-full hidden bg-white shadow-[0_1px_0_rgba(5,5,5,0.12)] md:block"
-              initial={reduce ? { opacity: 0 } : { clipPath: "inset(0% 0% 100% 0%)" }}
-              animate={reduce ? { opacity: 1 } : { clipPath: "inset(0% 0% 0% 0%)" }}
-              exit={reduce ? { opacity: 0 } : { clipPath: "inset(0% 0% 100% 0%)" }}
-              transition={{ duration: reduce ? 0.15 : 0.5, ease: EASE }}
+              className="absolute inset-x-0 top-full hidden justify-center px-5 pt-2 md:flex"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, transition: { duration: 0.18 } }}
+              transition={{ duration: reduce ? 0.15 : 0.35, ease: EASE }}
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={open}
-                  id={`${uid}-${open}`}
-                  role="region"
-                  aria-label={cdMenu[open].label}
-                  className="grid grid-cols-12 gap-5 px-5 pb-12 pt-8"
-                  variants={stagger}
-                  initial={reduce ? "show" : "hidden"}
-                  animate="show"
-                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                >
-                  {cdMenu[open].columns.map((col, i) => (
-                    <motion.div key={i} variants={rise} className="col-span-3 space-y-10">
-                      {col.map((g) => (
-                        <Group key={g.title} group={g} onPick={() => setOpen(null)} />
-                      ))}
-                    </motion.div>
-                  ))}
-                </motion.div>
-              </AnimatePresence>
+              <motion.div
+                layout={!reduce}
+                transition={{ layout: { duration: 0.4, ease: EASE } }}
+                className="w-full overflow-hidden rounded-2xl border border-[#050505]/[0.06] bg-white/90 text-[#050505] shadow-[0_24px_60px_-16px_rgba(5,5,5,0.28),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop-saturate-150"
+                style={{ maxWidth: cdMenu[open].columns.length * 272 + 24, borderRadius: 16 }}
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div
+                    key={open}
+                    id={`${uid}-${open}`}
+                    role="region"
+                    aria-label={cdMenu[open].label}
+                    className="grid gap-1 p-3"
+                    style={{ gridTemplateColumns: `repeat(${cdMenu[open].columns.length}, minmax(0, 1fr))` }}
+                    variants={stagger}
+                    initial={reduce ? "show" : "hidden"}
+                    animate="show"
+                    exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                  >
+                    {cdMenu[open].columns.map((col, i) => (
+                      <motion.div key={i} variants={rise} className="space-y-4">
+                        {col.map((g) => (
+                          <Group key={g.title} group={g} onPick={() => setOpen(null)} />
+                        ))}
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -170,7 +180,7 @@ export function CdHeader() {
           <motion.div
             key="shade"
             aria-hidden
-            className="fixed inset-0 z-40 hidden bg-[#050505]/20 md:block"
+            className="fixed inset-0 z-40 hidden bg-[#050505]/25 backdrop-blur-[3px] md:block"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -188,8 +198,8 @@ export function CdHeader() {
   );
 }
 
-const stagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.08 } } };
-const rise: Variants = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } } };
+const stagger: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.04, delayChildren: 0.05 } } };
+const rise: Variants = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } } };
 
 /** The eQ mark only (public/brand/enrouteq-mark.png, cut from the full logo), no wordmark. */
 function Logo() {
@@ -251,11 +261,13 @@ function Trigger({
   open,
   setOpen,
   uid,
+  light,
 }: {
   k: MenuKey;
   open: MenuKey | null;
   setOpen: (k: MenuKey | null) => void;
   uid: string;
+  light: boolean;
 }) {
   const on = open === k;
   const hoveredAt = useRef(0); // a click right after hover-open shouldn't close it again
@@ -270,7 +282,9 @@ function Trigger({
         setOpen(k);
       }}
       onClick={() => setOpen(on && performance.now() - hoveredAt.current > 500 ? null : k)}
-      className={`inline-flex items-center gap-1.5 transition-opacity ${open && !on ? "opacity-50" : ""}`}
+      className={`-mx-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-[background-color,opacity] duration-300 ${
+        on ? (light ? "bg-white/15" : "bg-[#050505]/[0.06]") : open ? "opacity-60 hover:opacity-100" : ""
+      }`}
     >
       {cdMenu[k].label}
       <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" className={`transition-transform duration-300 ${on ? "rotate-180" : ""}`}>
@@ -280,21 +294,26 @@ function Trigger({
   );
 }
 
+/** A titled group of links: each link is a row that lights up softly on hover, with its note under it. */
 function Group({ group, onPick }: { group: CdMenuGroup; onPick?: () => void }) {
   return (
     <div>
-      <p className="cb-muted mb-4 border-t border-[#050505]/12 pt-3">{group.title}</p>
-      <ul className="space-y-4">
+      <p className="px-3 pb-1 pt-3 text-[13px] text-[#050505]/45">{group.title}</p>
+      <ul>
         {group.links.map((l) => (
           <li key={l.label}>
-            <a href={l.href} onClick={onPick} className="group block">
-              <span className="inline-flex items-baseline gap-2">
-                {l.label}
-                <span aria-hidden className="-translate-x-1 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
+            <a
+              href={l.href}
+              onClick={onPick}
+              className="group block rounded-xl px-3 py-2.5 transition-colors duration-200 hover:bg-[#050505]/[0.04] focus-visible:bg-[#050505]/[0.04]"
+            >
+              <span className="flex items-center justify-between gap-3">
+                <span className="font-medium">{l.label}</span>
+                <span aria-hidden className="-translate-x-1 text-[#050505]/40 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
                   →
                 </span>
               </span>
-              {l.note && <span className="cb-muted mt-1 block transition-colors group-hover:text-[#050505]">{l.note}</span>}
+              {l.note && <span className="mt-0.5 block text-[14px] leading-snug text-[#050505]/55">{l.note}</span>}
             </a>
           </li>
         ))}
@@ -344,7 +363,7 @@ function Sheet({ id, reduce, close }: { id: string; reduce: boolean; close: () =
                     exit={{ height: 0 }}
                     transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}
                   >
-                    <div className="space-y-8 pb-8 pt-2">
+                    <div className="-mx-3 space-y-3 pb-6">
                       {cdMenu[k].columns.flat().map((g) => (
                         <Group key={g.title} group={g} onPick={close} />
                       ))}
