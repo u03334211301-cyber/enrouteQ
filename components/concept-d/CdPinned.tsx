@@ -231,7 +231,9 @@ export function CdGallery({ scene, n }: { scene: Of<"gallery">; n: number }) {
           <span className="cb-display text-[96px] leading-[0.85] md:text-[clamp(120px,11vw,200px)]">{pad(i + 1)}</span>
           <div>
             <h3 className="cb-display text-[28px] leading-[1] md:text-[36px]">{pt.title}</h3>
-            <p className="cb-muted mt-3">{pt.body}</p>
+            {/* every description takes the same height (the longest wraps to 3 lines, 4 on phones),
+                so the titles sit on one line across the row */}
+            <p className="cb-muted mt-3 min-h-[4lh] md:min-h-[3lh]">{pt.body}</p>
           </div>
         </motion.article>
       ))}
